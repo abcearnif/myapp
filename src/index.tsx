@@ -602,4 +602,11 @@ app.get('/app/referral', (c) => c.redirect('/app/referral.html'))
 app.get('/app/admin', (c) => c.redirect('/app/admin.html'))
 app.get('/app/boost', (c) => c.redirect('/app/rewards.html'))
 
+app.get('/favicon.ico', (c) => {
+  return c.body(null, 204)
+})
+app.get('/favicon.svg', (c) => {
+  return c.html('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#00e676"/><text y=".9em" font-size="80" x="10">📈</text></svg>', 200, {'Content-Type':'image/svg+xml'})
+})
+
 export default app
