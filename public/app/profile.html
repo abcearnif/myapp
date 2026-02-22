@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Profile</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.card { background: #141414; border-radius: 16px; border: 1px solid #222; padding: 16px; }
+.nav-bar { background: #111; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 8px 0 12px; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 50; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #666; cursor: pointer; padding: 2px 14px; font-size: 10px; }
+.nav-item.active { color: #00e676; }
+.nav-item i { font-size: 18px; }
+.level-bar { background: #333; border-radius: 20px; height: 6px; overflow: hidden; }
+.level-fill { background: linear-gradient(90deg, #00e676, #00c853); height: 100%; border-radius: 20px; transition: width 0.5s ease; }
+.btn-primary { background: linear-gradient(135deg, #00e676, #00c853); color: #000; font-weight: 700; border: none; border-radius: 12px; padding: 14px; width: 100%; font-size: 15px; cursor: pointer; }
+.stat-item { text-align: center; flex: 1; }
+.rank-badge { background: linear-gradient(135deg, #00e676, #006644); color: #fff; border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 700; display: inline-block; }
+.grid-btn { background: #1a1a1a; border-radius: 14px; border: 1px solid #2a2a2a; padding: 16px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: all 0.2s; }
+.grid-btn:hover { border-color: #00e676; background: #1e2a1e; }
+.list-item { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; cursor: pointer; transition: background 0.15s; }
+.list-item:hover { background: #1a1a1a; }
+.list-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div style="background:#111; padding: 14px 16px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #222; position:sticky; top:0; z-index:40;">
+  <button onclick="window.location.href='/app/terminal'" class="text-gray-400 text-lg"><i class="fas fa-chevron-left"></i></button>
+  <span class="font-bold text-white">My Profile</span>
+  <button onclick="window.location.href='/app/notifications'" class="relative text-gray-400">
+    <i class="fas fa-bell text-lg"></i>
+    <span id="notif-badge" class="absolute -top-1 -right-1 bg-green-500 text-black text-xs font-bold rounded-full w-4 h-4 items-center justify-center hidden" style="font-size:9px;display:none"></span>
+  </button>
+</div>
+
+<!-- Profile Card -->
+<div class="p-4">
+  <div class="card mb-4 text-center">
+    <div class="relative inline-block mb-3">
+      <div id="avatar-circle" class="w-20 h-20 rounded-full bg-gray-700 flex items-center justify-center text-3xl mx-auto" style="border:3px solid #00e676">
+        <i class="fas fa-user text-gray-300"></i>
+      </div>
+      <button onclick="editAvatar()" class="absolute bottom-0 right-0 w-6 h-6 bg-green-500 rounded-full flex items-center justify-center">
+        <i class="fas fa-camera text-black text-xs"></i>
+      </button>
+    </div>
+    <h2 class="text-xl font-bold text-white" id="profile-name">Loading...</h2>
+    <div class="text-gray-500 text-sm mt-1 flex items-center justify-center gap-2">
+      <span>ID <span id="profile-id">--</span></span>
+      <button onclick="copyId()" class="text-gray-600"><i class="fas fa-copy text-xs"></i></button>
+    </div>
+  </div>
+
+  <!-- Level Card -->
+  <div class="card mb-4">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-layer-group text-green-400"></i>
+        <span class="text-white font-semibold" id="rank-name">Advanced</span>
+      </div>
+      <span class="text-gray-400 text-sm" id="days-count">13 days</span>
+    </div>
+    <div class="level-bar mb-2">
+      <div class="level-fill" id="xp-fill" style="width:5%"></div>
+    </div>
+    <div class="flex justify-between">
+      <span class="text-green-400 font-bold text-sm" id="level-label">Level 1</span>
+      <span class="text-green-400 font-bold text-sm" id="xp-label">0/100 XP</span>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="card mb-4">
+    <div class="flex">
+      <div class="stat-item border-r border-gray-800 py-2">
+        <div class="text-lg font-bold text-white" id="stat-balance">$0</div>
+        <div class="text-gray-500 text-xs mt-1">Balance</div>
+      </div>
+      <div class="stat-item border-r border-gray-800 py-2">
+        <div class="text-lg font-bold text-green-400" id="stat-trades">0</div>
+        <div class="text-gray-500 text-xs mt-1">Trades</div>
+      </div>
+      <div class="stat-item py-2">
+        <div class="text-lg font-bold text-yellow-400" id="stat-winrate">0%</div>
+        <div class="text-gray-500 text-xs mt-1">Win Rate</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions Grid -->
+  <div class="grid grid-cols-2 gap-3 mb-4">
+    <div class="grid-btn" onclick="window.location.href='/app/boost'">
+      <div class="w-10 h-10 bg-gray-800 rounded-xl flex items-center justify-center">
+        <i class="fas fa-cube text-green-400 text-lg"></i>
+      </div>
+      <span class="text-white font-semibold text-sm">Boost Cubes</span>
+      <span class="text-gray-500 text-xs" id="boost-count">0 available</span>
+    </div>
+    <div class="grid-btn" onclick="window.location.href='/app/referral'">
+      <div class="w-10 h-10 bg-gray-800 rounded-xl flex items-center justify-center">
+        <i class="fas fa-link text-green-400 text-lg"></i>
+      </div>
+      <span class="text-white font-semibold text-sm">Referral Program</span>
+      <span class="text-gray-500 text-xs">Earn rewards</span>
+    </div>
+  </div>
+
+  <!-- Menu Items -->
+  <div class="card mb-4">
+    <div class="list-item" onclick="window.location.href='/app/deposit'">
+      <div class="list-icon" style="background:#1a2a1a"><i class="fas fa-arrow-down text-green-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Deposit</div><div class="text-gray-500 text-xs">Add funds to account</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="window.location.href='/app/withdraw'">
+      <div class="list-icon" style="background:#2a1a1a"><i class="fas fa-arrow-up text-red-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Withdraw</div><div class="text-gray-500 text-xs">Cash out your earnings</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="window.location.href='/app/transactions'">
+      <div class="list-icon" style="background:#1a1a2a"><i class="fas fa-history text-blue-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Transaction History</div><div class="text-gray-500 text-xs">All deposits & withdrawals</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="window.location.href='/app/trades'">
+      <div class="list-icon" style="background:#2a1a2a"><i class="fas fa-exchange-alt text-purple-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Trade History</div><div class="text-gray-500 text-xs">View all your trades</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="list-item" onclick="showEditProfile()">
+      <div class="list-icon" style="background:#1a2a1a"><i class="fas fa-user-edit text-green-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Edit Profile</div><div class="text-gray-500 text-xs">Update your information</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="showChangePassword()">
+      <div class="list-icon" style="background:#1a1a2a"><i class="fas fa-lock text-blue-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Change Password</div><div class="text-gray-500 text-xs">Update security</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="window.location.href='/app/notifications'">
+      <div class="list-icon" style="background:#2a2a1a"><i class="fas fa-bell text-yellow-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Notifications</div><div class="text-gray-500 text-xs">Manage alerts</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+  </div>
+
+  <div class="card mb-20">
+    <div class="list-item" onclick="window.location.href='/app/help'">
+      <div class="list-icon" style="background:#1a2a2a"><i class="fas fa-headset text-cyan-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-white text-sm">Support</div><div class="text-gray-500 text-xs">Get help</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+    <div class="list-item" onclick="doLogout()">
+      <div class="list-icon" style="background:#2a1a1a"><i class="fas fa-sign-out-alt text-red-400"></i></div>
+      <div class="flex-1"><div class="font-semibold text-red-400 text-sm">Logout</div><div class="text-gray-500 text-xs">Sign out of account</div></div>
+      <i class="fas fa-chevron-right text-gray-600 text-xs"></i>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div id="edit-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;align-items:flex-end;max-width:430px;margin:0 auto;">
+  <div style="background:#141414;border-radius:20px 20px 0 0;width:100%;padding:24px;border-top:1px solid #333;">
+    <div style="width:40px;height:4px;background:#333;border-radius:2px;margin:0 auto 16px;"></div>
+    <h3 class="text-white font-bold text-lg mb-4">Edit Profile</h3>
+    <div class="mb-4">
+      <label class="text-gray-400 text-sm mb-1.5 block">Full Name</label>
+      <input id="edit-name" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-white outline-none focus:border-green-500" placeholder="Your name">
+    </div>
+    <button onclick="saveProfile()" class="btn-primary mb-3">Save Changes</button>
+    <button onclick="closeModal('edit-modal')" class="w-full py-3 text-gray-400 font-semibold">Cancel</button>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div id="pw-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:none;align-items:flex-end;max-width:430px;margin:0 auto;">
+  <div style="background:#141414;border-radius:20px 20px 0 0;width:100%;padding:24px;border-top:1px solid #333;">
+    <div style="width:40px;height:4px;background:#333;border-radius:2px;margin:0 auto 16px;"></div>
+    <h3 class="text-white font-bold text-lg mb-4">Change Password</h3>
+    <div class="mb-3">
+      <label class="text-gray-400 text-sm mb-1.5 block">Current Password</label>
+      <input id="cur-pw" type="password" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-white outline-none focus:border-green-500">
+    </div>
+    <div class="mb-4">
+      <label class="text-gray-400 text-sm mb-1.5 block">New Password</label>
+      <input id="new-pw" type="password" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-white outline-none focus:border-green-500">
+    </div>
+    <button onclick="changePassword()" class="btn-primary mb-3">Update Password</button>
+    <button onclick="closeModal('pw-modal')" class="w-full py-3 text-gray-400 font-semibold">Cancel</button>
+  </div>
+</div>
+
+<!-- Nav -->
+<div class="nav-bar">
+  <div class="nav-item" onclick="window.location.href='/app/terminal'"><i class="fas fa-chart-candlestick"></i>Terminal</div>
+  <div class="nav-item" onclick="window.location.href='/app/trades'"><i class="fas fa-exchange-alt"></i>Trades</div>
+  <div class="nav-item" onclick="window.location.href='/app/market'"><i class="fas fa-store"></i>Market</div>
+  <div class="nav-item" onclick="window.location.href='/app/rewards'"><i class="fas fa-trophy"></i>Rewards</div>
+  <div class="nav-item" onclick="window.location.href='/app/help'"><i class="fas fa-question-circle"></i>Help</div>
+</div>
+
+<div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;width:90%;max-width:400px;"></div>
+
+<script>
+const token = localStorage.getItem('tv_token')
+let user = {}
+if(!token) window.location.href = '/app/login'
+
+async function loadUser() {
+  try {
+    const res = await fetch('/api/user/me', { headers: {'Authorization':'Bearer '+token} })
+    if(!res.ok) { localStorage.clear(); window.location.href='/app/login'; return; }
+    user = await res.json()
+    renderProfile(user)
+  } catch(e) {}
+}
+
+function renderProfile(u) {
+  document.getElementById('profile-name').textContent = u.name
+  document.getElementById('profile-id').textContent = u.accountId || u.id
+  document.getElementById('rank-name').textContent = u.rank
+  document.getElementById('level-label').textContent = 'Level ' + u.level
+  document.getElementById('xp-label').textContent = u.xp + '/' + u.maxXp + ' XP'
+  document.getElementById('xp-fill').style.width = Math.min(100, (u.xp / u.maxXp * 100)) + '%'
+  document.getElementById('stat-balance').textContent = '$' + (u.balance || 0).toFixed(2)
+  document.getElementById('stat-trades').textContent = u.totalTrades || 0
+  document.getElementById('stat-winrate').textContent = (u.winRate || 0) + '%'
+  document.getElementById('boost-count').textContent = (u.boostCubes || 0) + ' available'
+  // Days since joined
+  const days = Math.floor((Date.now() - new Date(u.createdAt)) / 86400000)
+  document.getElementById('days-count').textContent = days + ' days'
+  // Notifications
+  if(u.notifications > 0) {
+    const b = document.getElementById('notif-badge')
+    b.textContent = u.notifications
+    b.style.display = 'flex'
+  }
+  // Avatar
+  if(u.name) {
+    document.getElementById('avatar-circle').innerHTML = `<span class="text-white font-bold text-2xl">${u.name.charAt(0).toUpperCase()}</span>`
+  }
+}
+
+function copyId() {
+  navigator.clipboard?.writeText(user.accountId || user.id)
+  toast('ID copied!')
+}
+
+function showEditProfile() {
+  document.getElementById('edit-name').value = user.name || ''
+  const m = document.getElementById('edit-modal')
+  m.classList.remove('hidden')
+  m.style.display = 'flex'
+}
+
+function showChangePassword() {
+  const m = document.getElementById('pw-modal')
+  m.classList.remove('hidden')
+  m.style.display = 'flex'
+}
+
+function closeModal(id) {
+  const m = document.getElementById(id)
+  m.classList.add('hidden')
+  m.style.display = 'none'
+}
+
+async function saveProfile() {
+  const name = document.getElementById('edit-name').value.trim()
+  if(!name) { toast('Name required', 'error'); return; }
+  try {
+    const res = await fetch('/api/user/profile', { method:'PUT', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}, body: JSON.stringify({name}) })
+    if(!res.ok) { toast('Update failed','error'); return; }
+    user = await res.json()
+    localStorage.setItem('tv_user', JSON.stringify(user))
+    renderProfile(user)
+    closeModal('edit-modal')
+    toast('Profile updated!')
+  } catch(e) { toast('Error','error') }
+}
+
+async function changePassword() {
+  const cur = document.getElementById('cur-pw').value
+  const nw = document.getElementById('new-pw').value
+  if(!cur||!nw) { toast('Fill all fields','error'); return; }
+  if(nw.length < 6) { toast('Min 6 characters','error'); return; }
+  try {
+    const res = await fetch('/api/user/password', { method:'PUT', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}, body: JSON.stringify({currentPassword:cur,newPassword:nw}) })
+    const d = await res.json()
+    if(!res.ok) { toast(d.error||'Failed','error'); return; }
+    closeModal('pw-modal')
+    toast('Password changed!')
+  } catch(e) { toast('Error','error') }
+}
+
+function editAvatar() { toast('Avatar upload coming soon','info') }
+
+async function doLogout() {
+  await fetch('/api/auth/logout', { method:'POST', headers:{'Authorization':'Bearer '+token} })
+  localStorage.clear()
+  window.location.href = '/app/login'
+}
+
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.style.cssText = `background:${type==='error'?'#ff4444':type==='info'?'#2196F3':'#00e676'};color:${type==='error'||type==='info'?'#fff':'#000'};padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:8px;`
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 2500)
+}
+
+loadUser()
+</script>
+</body>
+</html>

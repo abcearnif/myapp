@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Referral</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.card { background: #141414; border-radius: 16px; border: 1px solid #222; padding: 16px; margin-bottom: 16px; }
+.btn-primary { background: linear-gradient(135deg, #00e676, #00c853); color: #000; font-weight: 700; border: none; border-radius: 12px; padding: 14px; width: 100%; font-size: 15px; cursor: pointer; }
+.ref-code-box { background: #0a2a0a; border: 2px dashed #00e676; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; }
+.step { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid #222; }
+.step:last-child { border-bottom: none; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; background: #00e676; color: #000; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div style="background:#111;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:40;">
+  <button onclick="history.back()" class="text-gray-400 text-lg"><i class="fas fa-chevron-left"></i></button>
+  <span class="font-bold text-white">Referral Program</span>
+  <div class="w-6"></div>
+</div>
+
+<div class="p-4">
+  <!-- Banner -->
+  <div class="card mb-4 text-center" style="background:linear-gradient(135deg,#0a2a0a,#141414);border-color:#00e676;">
+    <div class="text-5xl mb-3">🎁</div>
+    <h2 class="text-white text-xl font-bold mb-1">Earn $10 per Referral</h2>
+    <p class="text-gray-400 text-sm">Invite friends and earn $10 bonus when they deposit $30 or more!</p>
+  </div>
+
+  <!-- Your Code -->
+  <div class="card">
+    <h3 class="text-white font-bold mb-3">Your Referral Code</h3>
+    <div class="ref-code-box mb-3" onclick="copyCode()">
+      <div class="text-green-400 text-2xl font-bold tracking-widest mb-1" id="ref-code">LOADING...</div>
+      <div class="text-gray-500 text-xs">Click to copy</div>
+    </div>
+    <button onclick="shareCode()" class="btn-primary flex items-center justify-center gap-2">
+      <i class="fas fa-share-alt"></i> Share Referral Link
+    </button>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <h3 class="text-white font-bold mb-3">Your Earnings</h3>
+    <div class="grid grid-cols-3 gap-3">
+      <div class="text-center bg-gray-900 rounded-xl p-3">
+        <div class="text-green-400 font-bold text-xl">0</div>
+        <div class="text-gray-500 text-xs">Referred</div>
+      </div>
+      <div class="text-center bg-gray-900 rounded-xl p-3">
+        <div class="text-yellow-400 font-bold text-xl">0</div>
+        <div class="text-gray-500 text-xs">Active</div>
+      </div>
+      <div class="text-center bg-gray-900 rounded-xl p-3">
+        <div class="text-blue-400 font-bold text-xl">$0</div>
+        <div class="text-gray-500 text-xs">Earned</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- How it Works -->
+  <div class="card">
+    <h3 class="text-white font-bold mb-3">How it Works</h3>
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="text-white font-semibold text-sm">Share Your Code</div>
+        <div class="text-gray-400 text-xs">Share your unique referral code or link with friends</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="text-white font-semibold text-sm">Friend Signs Up</div>
+        <div class="text-gray-400 text-xs">Your friend registers using your referral code</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <div class="text-white font-semibold text-sm">They Deposit $30+</div>
+        <div class="text-gray-400 text-xs">Your friend makes their first deposit of at least $30</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <div class="text-white font-semibold text-sm">Both Get $10!</div>
+        <div class="text-gray-400 text-xs">You and your friend both receive $10 bonus. No limit!</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms -->
+  <div class="card" style="background:#1a1000;border-color:#3a2a00;">
+    <div class="text-yellow-400 font-semibold text-sm mb-2"><i class="fas fa-info-circle mr-1"></i>Terms & Conditions</div>
+    <ul class="text-gray-400 text-xs space-y-1">
+      <li>• Referred friend must deposit minimum $30</li>
+      <li>• Bonus credited within 24 hours of qualifying deposit</li>
+      <li>• Self-referral is not allowed</li>
+      <li>• Bonus requires completing minimum 5 trades</li>
+      <li>• Program subject to change without notice</li>
+    </ul>
+  </div>
+</div>
+
+<div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;width:90%;max-width:400px;"></div>
+<script>
+const token = localStorage.getItem('tv_token')
+if(!token) window.location.href='/app/login'
+let refCode = ''
+
+async function loadUser() {
+  const res = await fetch('/api/user/me', {headers:{'Authorization':'Bearer '+token}})
+  const u = await res.json()
+  refCode = u.referralCode || 'TVAULT001'
+  document.getElementById('ref-code').textContent = refCode
+}
+
+function copyCode() {
+  navigator.clipboard?.writeText(refCode)
+  toast('Referral code copied!')
+}
+
+function shareCode() {
+  const link = `${window.location.origin}/app/login?ref=${refCode}`
+  if(navigator.share) {
+    navigator.share({ title:'Join TradeVault', text:`Use my referral code ${refCode} to get a $10 bonus!`, url: link })
+  } else {
+    navigator.clipboard?.writeText(link)
+    toast('Referral link copied!')
+  }
+}
+
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.style.cssText = `background:${type==='error'?'#ff4444':'#00e676'};color:${type==='error'?'#fff':'#000'};padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:8px`
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 2500)
+}
+
+loadUser()
+</script>
+</body>
+</html>

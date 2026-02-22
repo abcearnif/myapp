@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - My Trades</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.nav-bar { background: #111; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 8px 0 12px; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 50; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #666; cursor: pointer; padding: 2px 14px; font-size: 10px; }
+.nav-item.active { color: #00e676; }
+.nav-item i { font-size: 18px; }
+.tab-btn { flex: 1; py-3 text-center; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; padding: 10px; color: #666; transition: all 0.2s; }
+.tab-btn.active { color: #00e676; border-bottom-color: #00e676; }
+.trade-card { background: #141414; border-radius: 14px; border: 1px solid #222; padding: 14px; margin-bottom: 10px; }
+.stat-card { background: #141414; border-radius: 14px; border: 1px solid #222; padding: 14px; flex: 1; text-align: center; }
+</style>
+</head>
+<body>
+<div style="background:#111;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:40;">
+  <button onclick="history.back()" class="text-gray-400 text-lg"><i class="fas fa-chevron-left"></i></button>
+  <span class="font-bold text-white">My Trades</span>
+  <div class="w-6"></div>
+</div>
+
+<!-- Stats -->
+<div class="p-4 flex gap-3">
+  <div class="stat-card"><div class="text-green-400 font-bold text-lg" id="st-won">0</div><div class="text-gray-500 text-xs">Won</div></div>
+  <div class="stat-card"><div class="text-red-400 font-bold text-lg" id="st-lost">0</div><div class="text-gray-500 text-xs">Lost</div></div>
+  <div class="stat-card"><div class="text-yellow-400 font-bold text-lg" id="st-profit">$0</div><div class="text-gray-500 text-xs">Net Profit</div></div>
+  <div class="stat-card"><div class="text-blue-400 font-bold text-lg" id="st-rate">0%</div><div class="text-gray-500 text-xs">Win Rate</div></div>
+</div>
+
+<!-- Tabs -->
+<div style="background:#111; display:flex; border-bottom:1px solid #222;">
+  <button id="tab-active" class="tab-btn active" onclick="switchTab('active')">Active</button>
+  <button id="tab-history" class="tab-btn" onclick="switchTab('history')">History</button>
+</div>
+
+<!-- Content -->
+<div class="p-4 pb-24" id="trades-content">
+  <div class="text-center text-gray-600 py-16"><i class="fas fa-spinner fa-spin text-2xl mb-3"></i><p>Loading trades...</p></div>
+</div>
+
+<!-- Nav -->
+<div class="nav-bar">
+  <div class="nav-item" onclick="window.location.href='/app/terminal'"><i class="fas fa-chart-candlestick"></i>Terminal</div>
+  <div class="nav-item active"><i class="fas fa-exchange-alt"></i>Trades</div>
+  <div class="nav-item" onclick="window.location.href='/app/market'"><i class="fas fa-store"></i>Market</div>
+  <div class="nav-item" onclick="window.location.href='/app/rewards'"><i class="fas fa-trophy"></i>Rewards</div>
+  <div class="nav-item" onclick="window.location.href='/app/help'"><i class="fas fa-question-circle"></i>Help</div>
+</div>
+
+<script>
+const token = localStorage.getItem('tv_token')
+if(!token) window.location.href='/app/login'
+let activeTrades = [], historyTrades = [], currentTab = 'active'
+
+async function loadTrades() {
+  try {
+    const [activeRes, histRes] = await Promise.all([
+      fetch('/api/trade/active', {headers:{'Authorization':'Bearer '+token}}),
+      fetch('/api/trade/history', {headers:{'Authorization':'Bearer '+token}})
+    ])
+    activeTrades = await activeRes.json()
+    historyTrades = await histRes.json()
+    updateStats()
+    renderTrades()
+  } catch(e) {}
+}
+
+function updateStats() {
+  const won = historyTrades.filter(t => t.status==='won').length
+  const lost = historyTrades.filter(t => t.status==='lost').length
+  const netProfit = historyTrades.reduce((s,t) => s + (t.profit||0), 0)
+  const rate = (won+lost) > 0 ? Math.round(won/(won+lost)*100) : 0
+  document.getElementById('st-won').textContent = won
+  document.getElementById('st-lost').textContent = lost
+  document.getElementById('st-profit').textContent = (netProfit >= 0 ? '+' : '') + '$' + netProfit.toFixed(2)
+  document.getElementById('st-profit').style.color = netProfit >= 0 ? '#00e676' : '#ff4444'
+  document.getElementById('st-rate').textContent = rate + '%'
+}
+
+function switchTab(tab) {
+  currentTab = tab
+  document.getElementById('tab-active').classList.toggle('active', tab==='active')
+  document.getElementById('tab-history').classList.toggle('active', tab==='history')
+  renderTrades()
+}
+
+function renderTrades() {
+  const list = currentTab === 'active' ? activeTrades : historyTrades
+  if(list.length === 0) {
+    document.getElementById('trades-content').innerHTML = `
+      <div class="text-center text-gray-600 py-16">
+        <i class="fas fa-chart-bar text-4xl mb-3"></i>
+        <p class="font-semibold">${currentTab === 'active' ? 'No active trades' : 'No trade history'}</p>
+        <p class="text-sm mt-1">${currentTab === 'active' ? 'Place a trade to see it here' : 'Your completed trades will appear here'}</p>
+        <button onclick="window.location.href='/app/terminal'" class="mt-4 px-6 py-2.5 rounded-xl font-bold text-sm" style="background:#00e676;color:#000">Start Trading</button>
+      </div>`
+    return
+  }
+  document.getElementById('trades-content').innerHTML = list.map(t => {
+    const isActive = t.status === 'open'
+    const isWon = t.status === 'won'
+    const profit = t.profit || 0
+    return `
+    <div class="trade-card">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold" style="background:${t.direction==='up'?'#0a2a0a':'#2a0a0a'}; color:${t.direction==='up'?'#00e676':'#ff4444'}">
+            <i class="fas fa-arrow-${t.direction}"></i>
+          </div>
+          <div>
+            <div class="text-white font-semibold text-sm">${t.asset || 'Unknown'}</div>
+            <div class="text-gray-500 text-xs">${t.timeframe} · $${t.amount}</div>
+          </div>
+        </div>
+        <div class="text-right">
+          ${isActive ? '<span class="text-yellow-400 text-xs font-bold animate-pulse">● ACTIVE</span>' : 
+            `<span class="font-bold" style="color:${isWon?'#00e676':'#ff4444'}">${isWon?'+':'-'}$${Math.abs(profit).toFixed(2)}</span>`}
+          <div class="text-gray-600 text-xs">${new Date(t.openedAt).toLocaleTimeString()}</div>
+        </div>
+      </div>
+      <div class="flex gap-4 text-xs text-gray-500">
+        <span>Open: <span class="text-gray-300">${(t.openPrice||0).toFixed(t.openPrice > 100 ? 2 : 4)}</span></span>
+        ${!isActive ? `<span>Close: <span class="text-gray-300">${(t.closePrice||0).toFixed(t.closePrice > 100 ? 2 : 4)}</span></span>` : ''}
+        <span class="ml-auto">
+          <span class="rounded-full px-2 py-0.5 text-xs font-bold" style="background:${isActive?'#2a2200':isWon?'#0a2a0a':'#2a0a0a'};color:${isActive?'#ffc107':isWon?'#00e676':'#ff4444'}">${isActive?'OPEN':isWon?'WON':'LOST'}</span>
+        </span>
+      </div>
+      ${t.isDemo ? '<div class="mt-2"><span class="text-xs bg-yellow-900 text-yellow-400 px-2 py-0.5 rounded font-semibold">DEMO</span></div>' : ''}
+    </div>`
+  }).join('')
+}
+
+loadTrades()
+setInterval(loadTrades, 5000)
+</script>
+</body>
+</html>

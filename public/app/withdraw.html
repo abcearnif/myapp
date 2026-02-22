@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Withdraw</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.card { background: #141414; border-radius: 16px; border: 1px solid #222; padding: 16px; margin-bottom: 16px; }
+.btn-primary { background: linear-gradient(135deg, #00e676, #00c853); color: #000; font-weight: 700; border: none; border-radius: 12px; padding: 16px; width: 100%; font-size: 16px; cursor: pointer; }
+.input-field { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 14px 16px; color: #fff; width: 100%; font-size: 15px; outline: none; }
+.input-field:focus { border-color: #00e676; }
+.method-item { display: flex; align-items: center; gap: 14px; padding: 14px; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; border-radius: 12px; }
+.method-item.selected { border-color: #00e676; background: #0a1a0a; }
+.method-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.amount-chip { border: 1px solid #333; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; color: #aaa; transition: all 0.15s; }
+.amount-chip.selected { border-color: #00e676; color: #00e676; background: #0a1a0a; }
+</style>
+</head>
+<body>
+<div style="background:#111;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:40;">
+  <button onclick="history.back()" class="text-gray-400 text-lg"><i class="fas fa-chevron-left"></i></button>
+  <span class="font-bold text-white">Withdraw</span>
+  <div class="w-6"></div>
+</div>
+
+<div class="p-4" id="main-view">
+  <!-- Balance Card -->
+  <div class="card" style="background:linear-gradient(135deg,#0a2a0a,#141414);">
+    <div class="text-gray-400 text-sm">Available Balance</div>
+    <div class="text-3xl font-bold text-green-400 mt-1" id="balance-show">$0.00</div>
+    <div class="text-gray-500 text-xs mt-1">Min withdrawal: $10</div>
+  </div>
+
+  <!-- Method -->
+  <div class="card">
+    <h3 class="text-white font-bold mb-3">Select Method</h3>
+    <div id="wd-method-list"></div>
+  </div>
+
+  <!-- Amount -->
+  <div class="card">
+    <h3 class="text-white font-bold mb-3">Amount</h3>
+    <div class="relative mb-3">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">$</span>
+      <input type="number" id="wd-amount" class="input-field pl-8" placeholder="Enter amount" min="10">
+    </div>
+    <div class="flex gap-2 flex-wrap mb-2">
+      <button onclick="setWdAmount(25)" class="amount-chip">$25</button>
+      <button onclick="setWdAmount(50)" class="amount-chip">$50</button>
+      <button onclick="setWdAmount(100)" class="amount-chip">$100</button>
+      <button onclick="setWdAmount('all')" class="amount-chip">All</button>
+    </div>
+  </div>
+
+  <!-- Account Details -->
+  <div class="card" id="account-details-card">
+    <h3 class="text-white font-bold mb-3">Account Details</h3>
+    <div id="account-details-fields"></div>
+  </div>
+
+  <button onclick="submitWithdrawal()" id="wd-btn" class="btn-primary mb-4">Request Withdrawal</button>
+
+  <!-- Warning -->
+  <div class="card" style="background:#1a1000; border-color:#3a2a00;">
+    <div class="flex items-start gap-3">
+      <i class="fas fa-exclamation-triangle text-yellow-400 mt-0.5"></i>
+      <div class="text-gray-300 text-sm">
+        <p class="font-semibold text-yellow-400 mb-1">Important</p>
+        <p>Withdrawals are processed within 1-3 business days. Ensure your account details are correct.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Success State -->
+<div id="success-state" class="px-4 hidden text-center py-16">
+  <div class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4" style="background:linear-gradient(135deg,#00e676,#00c853)">
+    <i class="fas fa-check text-black text-3xl"></i>
+  </div>
+  <h2 class="text-2xl font-bold text-white mb-2">Withdrawal Requested!</h2>
+  <p class="text-gray-400 mb-6">Your withdrawal of <span class="text-green-400 font-bold">$<span id="suc-wd-amount"></span></span> has been submitted. Processing time: 1-3 business days.</p>
+  <button onclick="window.location.href='/app/terminal'" class="btn-primary mb-3">Continue Trading</button>
+  <button onclick="window.location.href='/app/transactions'" class="w-full py-3 text-gray-400 font-semibold text-sm">View Transactions</button>
+</div>
+
+<div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;width:90%;max-width:400px;"></div>
+<script>
+const token = localStorage.getItem('tv_token')
+if(!token) window.location.href='/app/login'
+let user = {}
+let selectedWdMethod = null
+let userBalance = 0
+
+const wdMethods = [
+  { id:'easypaisa', name:'Easypaisa', icon:'fas fa-mobile-alt', color:'#1e8a1e', textColor:'#fff', fields:[{id:'phone',label:'Easypaisa Number',placeholder:'03XX-XXXXXXX'}] },
+  { id:'jazzcash', name:'JazzCash', icon:'fas fa-mobile-alt', color:'#c41111', textColor:'#fff', fields:[{id:'phone',label:'JazzCash Number',placeholder:'03XX-XXXXXXX'}] },
+  { id:'bank_transfer', name:'Bank Transfer', icon:'fas fa-university', color:'#1a56db', textColor:'#fff', fields:[{id:'bankName',label:'Bank Name',placeholder:'e.g. HBL, UBL'},{id:'accountNo',label:'Account/IBAN',placeholder:'PK36HABB...'},{id:'accountTitle',label:'Account Title',placeholder:'Your full name'}] },
+  { id:'usdt_trc20', name:'USDT (TRC20)', icon:'fas fa-coins', color:'#26a17b', textColor:'#fff', fields:[{id:'walletAddress',label:'TRC20 Wallet Address',placeholder:'T...'}] },
+  { id:'usdt_bep20', name:'USDT (BEP-20)', icon:'fas fa-coins', color:'#f0b90b', textColor:'#000', fields:[{id:'walletAddress',label:'BEP-20 Wallet Address',placeholder:'0x...'}] },
+  { id:'bitcoin', name:'Bitcoin', icon:'fab fa-bitcoin', color:'#f7931a', textColor:'#fff', fields:[{id:'walletAddress',label:'Bitcoin Address',placeholder:'bc1q...'}] },
+]
+
+function renderWdMethods() {
+  document.getElementById('wd-method-list').innerHTML = wdMethods.map(m => `
+    <div class="method-item mb-2" onclick="selectWdMethod('${m.id}')" id="wdm-${m.id}">
+      <div class="method-icon" style="background:${m.color}">
+        <i class="${m.icon}" style="color:${m.textColor}"></i>
+      </div>
+      <div class="flex-1"><div class="text-white font-semibold text-sm">${m.name}</div></div>
+      <div id="wdm-check-${m.id}" class="hidden"><i class="fas fa-check-circle text-green-400"></i></div>
+    </div>
+  `).join('')
+}
+
+function selectWdMethod(id) {
+  selectedWdMethod = wdMethods.find(m => m.id === id)
+  document.querySelectorAll('.method-item').forEach(el => el.classList.remove('selected'))
+  document.getElementById('wdm-'+id)?.classList.add('selected')
+  document.querySelectorAll('[id^="wdm-check-"]').forEach(el => el.classList.add('hidden'))
+  document.getElementById('wdm-check-'+id)?.classList.remove('hidden')
+  // Render fields
+  if(selectedWdMethod) {
+    document.getElementById('account-details-fields').innerHTML = selectedWdMethod.fields.map(f => `
+      <div class="mb-3">
+        <label class="text-gray-400 text-sm mb-1.5 block">${f.label}</label>
+        <input type="text" id="wd-field-${f.id}" class="input-field" placeholder="${f.placeholder}">
+      </div>
+    `).join('')
+  }
+}
+
+function setWdAmount(v) {
+  if(v === 'all') document.getElementById('wd-amount').value = userBalance.toFixed(2)
+  else document.getElementById('wd-amount').value = v
+  document.querySelectorAll('.amount-chip').forEach(b => b.classList.remove('selected'))
+}
+
+async function loadUser() {
+  const res = await fetch('/api/user/me', {headers:{'Authorization':'Bearer '+token}})
+  user = await res.json()
+  userBalance = user.balance || 0
+  document.getElementById('balance-show').textContent = '$' + userBalance.toFixed(2)
+}
+
+async function submitWithdrawal() {
+  if(!selectedWdMethod) { toast('Select a withdrawal method','error'); return; }
+  const amount = parseFloat(document.getElementById('wd-amount').value)
+  if(!amount || amount < 10) { toast('Minimum withdrawal is $10','error'); return; }
+  if(amount > userBalance) { toast('Insufficient balance','error'); return; }
+  const accountDetails = {}
+  selectedWdMethod.fields.forEach(f => {
+    const val = document.getElementById('wd-field-'+f.id)?.value.trim()
+    if(!val) { toast('Fill all account details','error'); return; }
+    accountDetails[f.id] = val
+  })
+  if(Object.keys(accountDetails).length < selectedWdMethod.fields.length) return
+  const btn = document.getElementById('wd-btn')
+  btn.textContent = 'Processing...'
+  btn.disabled = true
+  try {
+    const res = await fetch('/api/withdraw', { method:'POST', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}, body:JSON.stringify({amount, method:selectedWdMethod.name, accountDetails}) })
+    const d = await res.json()
+    if(!res.ok) { toast(d.error||'Failed','error'); btn.textContent='Request Withdrawal'; btn.disabled=false; return; }
+    document.getElementById('suc-wd-amount').textContent = amount.toFixed(2)
+    document.getElementById('main-view').classList.add('hidden')
+    document.getElementById('success-state').classList.remove('hidden')
+  } catch(e) { toast('Error','error'); btn.textContent='Request Withdrawal'; btn.disabled=false; }
+}
+
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.style.cssText = `background:${type==='error'?'#ff4444':'#00e676'};color:${type==='error'?'#fff':'#000'};padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:8px`
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 2500)
+}
+
+renderWdMethods()
+loadUser()
+</script>
+</body>
+</html>

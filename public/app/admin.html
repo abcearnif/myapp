@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Admin Panel</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #080808; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.card { background: #111; border-radius: 14px; border: 1px solid #1e1e1e; padding: 16px; margin-bottom: 12px; }
+.stat-card { background: #111; border-radius: 14px; border: 1px solid #1e1e1e; padding: 14px; }
+.admin-nav { background: #0d0d0d; border-bottom: 1px solid #1e1e1e; display: flex; overflow-x: auto; padding: 0 8px; gap: 2px; position: sticky; top: 56px; z-index: 30; }
+.admin-nav-btn { padding: 10px 16px; font-size: 12px; font-weight: 600; color: #666; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; }
+.admin-nav-btn.active { color: #00e676; border-bottom-color: #00e676; }
+.status-badge { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 3px 8px; cursor: pointer; }
+.btn-primary { background: linear-gradient(135deg, #00e676, #00c853); color: #000; font-weight: 700; border: none; border-radius: 10px; padding: 10px 16px; font-size: 13px; cursor: pointer; }
+.btn-danger { background: #ff3333; color: #fff; font-weight: 700; border: none; border-radius: 10px; padding: 8px 14px; font-size: 12px; cursor: pointer; }
+.btn-sm { border: 1px solid #333; color: #aaa; background: transparent; border-radius: 8px; padding: 5px 10px; font-size: 11px; cursor: pointer; transition: all 0.15s; }
+.btn-sm:hover { border-color: #00e676; color: #00e676; }
+.input-sm { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 13px; outline: none; width: 100%; }
+.input-sm:focus { border-color: #00e676; }
+.user-row { padding: 12px; border-radius: 10px; cursor: pointer; transition: background 0.15s; border: 1px solid transparent; margin-bottom: 6px; }
+.user-row:hover { background: #1a1a1a; border-color: #2a2a2a; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 200; display: flex; align-items: flex-end; max-width: 430px; margin: 0 auto; }
+.modal-box { background: #141414; border-radius: 20px 20px 0 0; width: 100%; padding: 20px; max-height: 80vh; overflow-y: auto; border-top: 1px solid #333; }
+.modal-handle { width: 40px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto 16px; }
+select.input-sm option { background: #1a1a1a; }
+.txn-row { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: #1a1a1a; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div style="background:#0d0d0d;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e1e1e;position:sticky;top:0;z-index:40;">
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#00e676,#00c853)">
+      <i class="fas fa-chart-line text-black text-sm"></i>
+    </div>
+    <div>
+      <div class="text-white font-bold text-sm">TradeVault Admin</div>
+      <div class="text-gray-500 text-xs">Management Panel</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+    <span class="text-green-400 text-xs font-semibold">LIVE</span>
+    <button onclick="doLogout()" class="text-gray-400 ml-2"><i class="fas fa-sign-out-alt"></i></button>
+  </div>
+</div>
+
+<!-- Admin Nav -->
+<div class="admin-nav">
+  <button class="admin-nav-btn active" onclick="showSection('dashboard')" data-sec="dashboard"><i class="fas fa-tachometer-alt mr-1"></i>Dashboard</button>
+  <button class="admin-nav-btn" onclick="showSection('users')" data-sec="users"><i class="fas fa-users mr-1"></i>Users</button>
+  <button class="admin-nav-btn" onclick="showSection('transactions')" data-sec="transactions"><i class="fas fa-exchange-alt mr-1"></i>Transactions</button>
+  <button class="admin-nav-btn" onclick="showSection('trades')" data-sec="trades"><i class="fas fa-chart-bar mr-1"></i>Trades</button>
+  <button class="admin-nav-btn" onclick="showSection('assets')" data-sec="assets"><i class="fas fa-coins mr-1"></i>Assets</button>
+  <button class="admin-nav-btn" onclick="showSection('promo')" data-sec="promo"><i class="fas fa-tag mr-1"></i>Promo</button>
+  <button class="admin-nav-btn" onclick="showSection('support')" data-sec="support"><i class="fas fa-headset mr-1"></i>Support</button>
+</div>
+
+<!-- Content -->
+<div id="admin-content" class="p-4 pb-8"></div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-handle"></div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;width:90%;max-width:400px;"></div>
+
+<script>
+const token = localStorage.getItem('tv_token')
+let adminUser = JSON.parse(localStorage.getItem('tv_user')||'{}')
+if(!token || adminUser.role !== 'admin') {
+  localStorage.clear(); window.location.href='/app/login'
+}
+
+const statusColors = { pending:'#ffc107', completed:'#00e676', rejected:'#ff4444', processing:'#2196f3', open:'#ffc107', won:'#00e676', lost:'#ff4444' }
+const statusBg = { pending:'#2a2000', completed:'#0a2a0a', rejected:'#2a0a0a', processing:'#0a1a2a', open:'#2a2000', won:'#0a2a0a', lost:'#2a0a0a' }
+
+async function api(path, opts={}) {
+  const res = await fetch(path, { headers: {'Authorization':'Bearer '+token, 'Content-Type':'application/json', ...(opts.headers||{})}, ...opts })
+  if(!res.ok) { const d = await res.json(); throw new Error(d.error || 'Request failed') }
+  return res.json()
+}
+
+function showSection(sec) {
+  document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.sec===sec))
+  const fns = { dashboard:loadDashboard, users:loadUsers, transactions:loadTransactions, trades:loadTrades, assets:loadAssets, promo:loadPromo, support:loadSupport }
+  fns[sec]?.()
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const stats = await api('/api/admin/stats')
+    document.getElementById('admin-content').innerHTML = `
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="stat-card"><div class="text-gray-400 text-xs mb-1"><i class="fas fa-users mr-1"></i>Total Users</div><div class="text-2xl font-bold text-white">${stats.totalUsers}</div><div class="text-green-400 text-xs">${stats.activeUsers} active</div></div>
+      <div class="stat-card"><div class="text-gray-400 text-xs mb-1"><i class="fas fa-chart-bar mr-1"></i>Total Trades</div><div class="text-2xl font-bold text-white">${stats.totalTrades}</div><div class="text-blue-400 text-xs">$${(stats.totalVolume||0).toFixed(0)} volume</div></div>
+      <div class="stat-card"><div class="text-gray-400 text-xs mb-1"><i class="fas fa-arrow-down text-green-400 mr-1"></i>Deposits</div><div class="text-2xl font-bold text-green-400">$${(stats.totalDeposited||0).toFixed(0)}</div><div class="text-yellow-400 text-xs">${stats.pendingDeposits} pending</div></div>
+      <div class="stat-card"><div class="text-gray-400 text-xs mb-1"><i class="fas fa-arrow-up text-red-400 mr-1"></i>Withdrawals</div><div class="text-2xl font-bold text-red-400">$${(stats.totalWithdrawn||0).toFixed(0)}</div><div class="text-yellow-400 text-xs">${stats.pendingWithdrawals} pending</div></div>
+    </div>
+    <div class="grid grid-cols-3 gap-3 mb-4">
+      <div class="stat-card text-center"><div class="text-yellow-400 font-bold text-lg">${stats.pendingDeposits+stats.pendingWithdrawals}</div><div class="text-gray-500 text-xs">Pending</div></div>
+      <div class="stat-card text-center"><div class="text-purple-400 font-bold text-lg">$${(stats.revenue||0).toFixed(0)}</div><div class="text-gray-500 text-xs">Revenue</div></div>
+      <div class="stat-card text-center"><div class="text-cyan-400 font-bold text-lg">${stats.openTickets}</div><div class="text-gray-500 text-xs">Tickets</div></div>
+    </div>
+    <!-- Quick Actions -->
+    <div class="card">
+      <h3 class="text-white font-bold mb-3 text-sm">Quick Actions</h3>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="showSection('transactions')" class="btn-primary w-full py-2.5 text-sm">Review Deposits</button>
+        <button onclick="showSection('users')" class="btn-sm w-full py-2.5 text-sm">Manage Users</button>
+        <button onclick="showSection('support')" class="btn-sm w-full py-2.5 text-sm">Open Tickets</button>
+        <button onclick="showSection('promo')" class="btn-sm w-full py-2.5 text-sm">Promo Codes</button>
+      </div>
+    </div>
+    `
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Users ────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const users = await api('/api/admin/users')
+    document.getElementById('admin-content').innerHTML = `
+    <div class="flex items-center gap-2 mb-4">
+      <div class="flex-1 bg-gray-900 rounded-xl p-2.5 flex items-center gap-2">
+        <i class="fas fa-search text-gray-500 text-sm"></i>
+        <input id="user-search" oninput="filterUserList()" placeholder="Search users..." class="bg-transparent text-white outline-none text-sm flex-1">
+      </div>
+      <div class="text-gray-400 text-sm">${users.length} users</div>
+    </div>
+    <div id="user-list">${renderUserList(users)}</div>
+    `
+    window._adminUsers = users
+  } catch(e) { toast(e.message,'error') }
+}
+
+function filterUserList() {
+  const q = document.getElementById('user-search').value.toLowerCase()
+  const filtered = (window._adminUsers||[]).filter(u => u.name.toLowerCase().includes(q)||u.email.toLowerCase().includes(q))
+  document.getElementById('user-list').innerHTML = renderUserList(filtered)
+}
+
+function renderUserList(users) {
+  return users.map(u => `
+  <div class="user-row" onclick="openUserModal('${u.id}')">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${u.isActive?'#0a2a0a':'#2a0a0a'}">
+        <span class="font-bold text-sm" style="color:${u.isActive?'#00e676':'#ff4444'}">${u.name.charAt(0).toUpperCase()}</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-white font-semibold text-sm">${u.name}</span>
+          <span class="text-xs font-bold" style="color:${u.isActive?'#00e676':'#ff4444'}">${u.isActive?'●':'○'}</span>
+        </div>
+        <div class="text-gray-500 text-xs truncate">${u.email}</div>
+        <div class="text-gray-600 text-xs">Lv.${u.level} ${u.rank} · ${u.totalTrades} trades</div>
+      </div>
+      <div class="text-right flex-shrink-0">
+        <div class="text-green-400 font-bold text-sm">$${(u.balance||0).toFixed(2)}</div>
+        <div class="text-gray-600 text-xs">${u.winRate||0}% WR</div>
+      </div>
+    </div>
+  </div>`).join('') || '<div class="text-center text-gray-600 py-8">No users found</div>'
+}
+
+async function openUserModal(id) {
+  showModal('<div class="text-center py-4"><i class="fas fa-spinner fa-spin text-green-400"></i></div>')
+  try {
+    const data = await api('/api/admin/users/'+id)
+    const u = data.user
+    showModal(`
+    <div class="flex items-center gap-3 mb-4">
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:${u.isActive?'#0a2a0a':'#2a0a0a'}">
+        <span class="text-xl font-bold" style="color:${u.isActive?'#00e676':'#ff4444'}">${u.name.charAt(0)}</span>
+      </div>
+      <div>
+        <div class="text-white font-bold">${u.name}</div>
+        <div class="text-gray-400 text-sm">${u.email}</div>
+        <div class="text-gray-500 text-xs">ID: ${u.accountId}</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <div class="text-center bg-gray-900 rounded-xl p-3"><div class="text-green-400 font-bold">$${(u.balance||0).toFixed(2)}</div><div class="text-xs text-gray-500">Balance</div></div>
+      <div class="text-center bg-gray-900 rounded-xl p-3"><div class="text-blue-400 font-bold">${u.totalTrades||0}</div><div class="text-xs text-gray-500">Trades</div></div>
+      <div class="text-center bg-gray-900 rounded-xl p-3"><div class="text-yellow-400 font-bold">${u.winRate||0}%</div><div class="text-xs text-gray-500">Win Rate</div></div>
+    </div>
+    <div class="space-y-3 mb-4">
+      <div>
+        <label class="text-gray-400 text-xs mb-1 block">Adjust Balance ($)</label>
+        <div class="flex gap-2">
+          <input id="adj-bal-${u.id}" type="number" class="input-sm flex-1" value="${(u.balance||0).toFixed(2)}" placeholder="New balance">
+          <button onclick="updateUser('${u.id}', {balance: parseFloat(document.getElementById('adj-bal-${u.id}').value)})" class="btn-primary px-4">Set</button>
+        </div>
+      </div>
+      <div>
+        <label class="text-gray-400 text-xs mb-1 block">Boost Cubes</label>
+        <div class="flex gap-2">
+          <input id="adj-bc-${u.id}" type="number" class="input-sm flex-1" value="${u.boostCubes||0}">
+          <button onclick="updateUser('${u.id}', {boostCubes: parseInt(document.getElementById('adj-bc-${u.id}').value)})" class="btn-primary px-4">Set</button>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-2 mb-3">
+      <button onclick="updateUser('${u.id}', {isActive: ${!u.isActive}})" class="${u.isActive?'btn-danger':'btn-primary'} flex-1">${u.isActive?'Suspend User':'Activate User'}</button>
+      <button onclick="deleteUser('${u.id}')" class="btn-danger px-4">Delete</button>
+    </div>
+    <div class="text-gray-500 text-xs">
+      <div>Joined: ${new Date(u.createdAt).toLocaleDateString()}</div>
+      <div>Deposited: $${(u.totalDeposited||0).toFixed(2)} · Withdrawn: $${(u.totalWithdrawn||0).toFixed(2)}</div>
+      <div>Referral Code: ${u.referralCode||'N/A'}</div>
+    </div>
+    `)
+  } catch(e) { toast(e.message,'error'); closeModal() }
+}
+
+async function updateUser(id, data) {
+  try {
+    await api('/api/admin/users/'+id, {method:'PUT',body:JSON.stringify(data)})
+    toast('User updated!'); closeModal(); loadUsers()
+  } catch(e) { toast(e.message,'error') }
+}
+
+async function deleteUser(id) {
+  if(!confirm('Delete this user? This cannot be undone.')) return
+  try {
+    await api('/api/admin/users/'+id, {method:'DELETE'})
+    toast('User deleted'); closeModal(); loadUsers()
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Transactions ─────────────────────────────────────────────────────────
+async function loadTransactions() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const txns = await api('/api/admin/transactions')
+    window._adminTxns = txns
+    renderAdminTxns(txns)
+  } catch(e) { toast(e.message,'error') }
+}
+
+function renderAdminTxns(list) {
+  const pending = list.filter(t=>t.status==='pending')
+  document.getElementById('admin-content').innerHTML = `
+  <div class="flex gap-2 mb-4">
+    <button onclick="filterAdminTxns('all')" class="btn-sm flex-1 active" data-f="all">All (${list.length})</button>
+    <button onclick="filterAdminTxns('pending')" class="btn-sm flex-1" data-f="pending" style="color:#ffc107;border-color:#ffc107">Pending (${pending.length})</button>
+  </div>
+  <div id="atxn-list">
+    ${list.map(t => renderTxnRow(t)).join('')}
+  </div>
+  `
+  window._adminTxnFilter = 'all'
+}
+
+function filterAdminTxns(f) {
+  window._adminTxnFilter = f
+  const filtered = f==='all' ? window._adminTxns : window._adminTxns.filter(t=>t.status===f)
+  document.getElementById('atxn-list').innerHTML = filtered.map(t => renderTxnRow(t)).join('')
+}
+
+function renderTxnRow(t) {
+  const uName = (window._adminUsers||[]).find(u=>u.id===t.userId)?.name || t.userId.substring(0,8)
+  return `
+  <div class="txn-row mb-2">
+    <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${t.type==='deposit'?'#0a2a0a':'#2a0a0a'}">
+      <i class="fas fa-arrow-${t.type==='deposit'?'down':'up'} text-sm" style="color:${t.type==='deposit'?'#00e676':'#ff4444'}"></i>
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="text-white font-semibold text-xs">${t.type==='deposit'?'Deposit':'Withdrawal'} · ${uName}</div>
+      <div class="text-gray-500 text-xs">${t.method} · ${new Date(t.createdAt).toLocaleDateString()}</div>
+    </div>
+    <div class="text-right mr-2">
+      <div class="font-bold text-sm" style="color:${t.type==='deposit'?'#00e676':'#ff4444'}">${t.type==='deposit'?'+':'-'}$${t.amount.toFixed(2)}</div>
+    </div>
+    <div>
+      ${t.status === 'pending' ? `
+      <div class="flex flex-col gap-1">
+        <button onclick="approveTxn('${t.id}')" class="btn-primary text-xs px-2 py-1">✓ Approve</button>
+        <button onclick="rejectTxn('${t.id}')" class="btn-danger text-xs px-2 py-1">✗ Reject</button>
+      </div>
+      ` : `<span class="status-badge" style="background:${statusBg[t.status]};color:${statusColors[t.status]}">${t.status.toUpperCase()}</span>`}
+    </div>
+  </div>`
+}
+
+async function approveTxn(id) {
+  try {
+    await api('/api/admin/transactions/'+id, {method:'PUT',body:JSON.stringify({status:'completed',note:'Approved by admin'})})
+    toast('Transaction approved!'); loadTransactions()
+  } catch(e) { toast(e.message,'error') }
+}
+
+async function rejectTxn(id) {
+  const note = prompt('Rejection reason (optional):') || 'Rejected by admin'
+  try {
+    await api('/api/admin/transactions/'+id, {method:'PUT',body:JSON.stringify({status:'rejected',note})})
+    toast('Transaction rejected'); loadTransactions()
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Trades ───────────────────────────────────────────────────────────────
+async function loadTrades() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const trades = await api('/api/admin/trades')
+    const won = trades.filter(t=>t.status==='won').length
+    const lost = trades.filter(t=>t.status==='lost').length
+    const total = trades.length
+    document.getElementById('admin-content').innerHTML = `
+    <div class="grid grid-cols-3 gap-2 mb-4">
+      <div class="stat-card text-center"><div class="text-white font-bold">${total}</div><div class="text-xs text-gray-500">Total</div></div>
+      <div class="stat-card text-center"><div class="text-green-400 font-bold">${won}</div><div class="text-xs text-gray-500">Won</div></div>
+      <div class="stat-card text-center"><div class="text-red-400 font-bold">${lost}</div><div class="text-xs text-gray-500">Lost</div></div>
+    </div>
+    <div>
+      ${trades.map(t => `
+      <div class="txn-row mb-2">
+        <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${t.direction==='up'?'#0a2a0a':'#2a0a0a'}">
+          <i class="fas fa-arrow-${t.direction} text-sm" style="color:${t.direction==='up'?'#00e676':'#ff4444'}"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-white text-xs font-semibold">${t.asset||'Unknown'}</div>
+          <div class="text-gray-500 text-xs">$${t.amount} · ${t.timeframe}</div>
+          <div class="text-gray-600 text-xs">${t.userId.substring(0,10)}</div>
+        </div>
+        <div class="text-right">
+          ${t.status==='open' ? '<span class="text-yellow-400 text-xs animate-pulse">OPEN</span>' : `<span class="font-bold text-sm" style="color:${t.status==='won'?'#00e676':'#ff4444'}">${t.status==='won'?'+':'-'}$${Math.abs(t.profit||t.amount).toFixed(2)}</span>`}
+          <div class="text-xs" style="color:${statusColors[t.status]}">${(t.status||'').toUpperCase()}</div>
+        </div>
+      </div>`).join('')}
+    </div>
+    `
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Assets ───────────────────────────────────────────────────────────────
+async function loadAssets() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const assets = await api('/api/admin/assets')
+    document.getElementById('admin-content').innerHTML = `
+    <button onclick="showAddAsset()" class="btn-primary w-full mb-4"><i class="fas fa-plus mr-2"></i>Add Asset</button>
+    ${assets.map(a => `
+    <div class="txn-row mb-2">
+      <div class="flex-1">
+        <div class="text-white font-semibold text-sm">${a.name}</div>
+        <div class="text-gray-500 text-xs">${a.symbol} · ${a.category}</div>
+      </div>
+      <div class="text-center">
+        <div class="text-green-400 font-bold text-sm">${a.payout}%</div>
+        <div class="text-gray-500 text-xs">payout</div>
+      </div>
+      <div class="flex items-center gap-2 ml-3">
+        <span class="text-xs font-bold" style="color:${a.isActive?'#00e676':'#ff4444'}">${a.isActive?'ON':'OFF'}</span>
+        <button onclick="editAsset('${a.id}',${a.payout},${a.isActive})" class="btn-sm"><i class="fas fa-edit"></i></button>
+      </div>
+    </div>`).join('')}
+    `
+  } catch(e) { toast(e.message,'error') }
+}
+
+function editAsset(id, payout, isActive) {
+  showModal(`
+  <h3 class="text-white font-bold mb-4">Edit Asset</h3>
+  <div class="mb-3">
+    <label class="text-gray-400 text-xs mb-1 block">Payout (%)</label>
+    <input id="edit-payout" type="number" class="input-sm" value="${payout}" min="50" max="99">
+  </div>
+  <div class="mb-4 flex items-center gap-3">
+    <label class="text-gray-400 text-sm">Active</label>
+    <input id="edit-active" type="checkbox" ${isActive?'checked':''} class="w-4 h-4 accent-green-500">
+  </div>
+  <button onclick="saveAsset('${id}')" class="btn-primary w-full">Save Changes</button>
+  `)
+}
+
+async function saveAsset(id) {
+  const payout = parseInt(document.getElementById('edit-payout').value)
+  const isActive = document.getElementById('edit-active').checked
+  try {
+    await api('/api/admin/assets/'+id, {method:'PUT',body:JSON.stringify({payout,isActive})})
+    toast('Asset updated!'); closeModal(); loadAssets()
+  } catch(e) { toast(e.message,'error') }
+}
+
+function showAddAsset() {
+  showModal(`
+  <h3 class="text-white font-bold mb-4">Add New Asset</h3>
+  <div class="space-y-3 mb-4">
+    <div><label class="text-gray-400 text-xs mb-1 block">Name</label><input id="na-name" class="input-sm" placeholder="EUR/USD"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Symbol</label><input id="na-sym" class="input-sm" placeholder="EURUSD"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Category</label>
+      <select id="na-cat" class="input-sm"><option value="forex">Forex</option><option value="crypto">Crypto</option><option value="index">Index</option><option value="commodity">Commodity</option></select></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Payout (%)</label><input id="na-payout" type="number" class="input-sm" value="85" min="50" max="99"></div>
+  </div>
+  <button onclick="addAsset()" class="btn-primary w-full">Add Asset</button>
+  `)
+}
+
+async function addAsset() {
+  const data = { name: document.getElementById('na-name').value, symbol: document.getElementById('na-sym').value, category: document.getElementById('na-cat').value, payout: parseInt(document.getElementById('na-payout').value) }
+  if(!data.name||!data.symbol) { toast('Fill all fields','error'); return }
+  try {
+    await api('/api/admin/assets', {method:'POST',body:JSON.stringify(data)})
+    toast('Asset added!'); closeModal(); loadAssets()
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Promo Codes ──────────────────────────────────────────────────────────
+async function loadPromo() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const promos = await api('/api/admin/promo')
+    document.getElementById('admin-content').innerHTML = `
+    <button onclick="showAddPromo()" class="btn-primary w-full mb-4"><i class="fas fa-plus mr-2"></i>Create Promo Code</button>
+    ${promos.map(p => `
+    <div class="txn-row mb-2 flex-wrap">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="text-white font-bold text-sm">${p.code}</span>
+          <span class="text-xs font-bold" style="color:${p.isActive?'#00e676':'#ff4444'}">${p.isActive?'ACTIVE':'INACTIVE'}</span>
+        </div>
+        <div class="text-gray-400 text-xs">+$${p.value} bonus · Min deposit: $${p.minDeposit}</div>
+        <div class="text-gray-500 text-xs">Used: ${p.used}/${p.usageLimit} · Expires: ${new Date(p.expiresAt).toLocaleDateString()}</div>
+      </div>
+      <button onclick="togglePromo('${p.id}',${!p.isActive})" class="btn-sm">${p.isActive?'Disable':'Enable'}</button>
+    </div>`).join('')}
+    `
+  } catch(e) { toast(e.message,'error') }
+}
+
+function showAddPromo() {
+  showModal(`
+  <h3 class="text-white font-bold mb-4">Create Promo Code</h3>
+  <div class="space-y-3 mb-4">
+    <div><label class="text-gray-400 text-xs mb-1 block">Code</label><input id="pc-code" class="input-sm" placeholder="PROMO2025" style="text-transform:uppercase"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Bonus Amount ($)</label><input id="pc-val" type="number" class="input-sm" placeholder="50"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Min Deposit ($)</label><input id="pc-min" type="number" class="input-sm" placeholder="20"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Usage Limit</label><input id="pc-limit" type="number" class="input-sm" placeholder="100"></div>
+    <div><label class="text-gray-400 text-xs mb-1 block">Expiry Date</label><input id="pc-exp" type="date" class="input-sm"></div>
+  </div>
+  <button onclick="createPromo()" class="btn-primary w-full">Create Code</button>
+  `)
+}
+
+async function createPromo() {
+  const data = {
+    code: document.getElementById('pc-code').value.toUpperCase(),
+    value: parseFloat(document.getElementById('pc-val').value),
+    minDeposit: parseFloat(document.getElementById('pc-min').value),
+    usageLimit: parseInt(document.getElementById('pc-limit').value),
+    type: 'deposit_bonus',
+    expiresAt: new Date(document.getElementById('pc-exp').value).toISOString()
+  }
+  if(!data.code||!data.value) { toast('Fill required fields','error'); return }
+  try {
+    await api('/api/admin/promo', {method:'POST',body:JSON.stringify(data)})
+    toast('Promo code created!'); closeModal(); loadPromo()
+  } catch(e) { toast(e.message,'error') }
+}
+
+async function togglePromo(id, isActive) {
+  try {
+    await api('/api/admin/promo/'+id, {method:'PUT',body:JSON.stringify({isActive})})
+    toast(isActive?'Promo enabled!':'Promo disabled'); loadPromo()
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Support ──────────────────────────────────────────────────────────────
+async function loadSupport() {
+  document.getElementById('admin-content').innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-green-400 text-2xl"></i></div>'
+  try {
+    const tickets = await api('/api/admin/support')
+    if(!tickets.length) { document.getElementById('admin-content').innerHTML='<div class="text-center text-gray-600 py-12"><i class="fas fa-check-circle text-3xl mb-3 text-green-400"></i><p class="text-white font-semibold">No open tickets!</p></div>'; return }
+    document.getElementById('admin-content').innerHTML = tickets.map(t => `
+    <div class="card cursor-pointer mb-3" onclick="openTicket('${t.id}')">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-white font-semibold text-sm">${t.subject}</span>
+        <span class="status-badge" style="background:${t.status==='open'?'#2a2000':'#0a2a0a'};color:${t.status==='open'?'#ffc107':'#00e676'}">${t.status.toUpperCase()}</span>
+      </div>
+      <div class="text-gray-400 text-xs mb-1">${t.userName} · ${new Date(t.createdAt).toLocaleDateString()}</div>
+      <div class="text-gray-500 text-sm line-clamp-2">${t.message}</div>
+      ${t.replies.length ? `<div class="text-green-400 text-xs mt-2">${t.replies.length} repl${t.replies.length===1?'y':'ies'}</div>` : ''}
+    </div>`).join('')
+  } catch(e) { toast(e.message,'error') }
+}
+
+async function openTicket(id) {
+  try {
+    const tickets = await api('/api/admin/support')
+    const t = tickets.find(tt=>tt.id===id)
+    if(!t) return
+    showModal(`
+    <div class="mb-3">
+      <div class="text-white font-bold">${t.subject}</div>
+      <div class="text-gray-500 text-xs">${t.userName} · ${new Date(t.createdAt).toLocaleDateString()}</div>
+    </div>
+    <div class="bg-gray-900 rounded-xl p-3 mb-3">
+      <div class="text-gray-300 text-sm">${t.message}</div>
+    </div>
+    ${t.replies.map(r => `<div class="bg-green-900 rounded-xl p-3 mb-2"><div class="text-green-400 text-xs font-bold mb-1">Admin Reply</div><div class="text-gray-300 text-sm">${r.message}</div></div>`).join('')}
+    <div class="mt-3">
+      <textarea id="reply-msg" class="input-sm mb-2" rows="3" placeholder="Type your reply..."></textarea>
+      <div class="flex gap-2">
+        <button onclick="replyTicket('${t.id}', false)" class="btn-primary flex-1">Reply</button>
+        <button onclick="replyTicket('${t.id}', true)" class="btn-sm flex-1 text-green-400 border-green-500">Reply & Close</button>
+      </div>
+    </div>
+    `)
+  } catch(e) { toast(e.message,'error') }
+}
+
+async function replyTicket(id, close) {
+  const msg = document.getElementById('reply-msg').value.trim()
+  if(!msg) { toast('Enter a reply','error'); return }
+  try {
+    await api('/api/admin/support/'+id+'/reply', {method:'POST',body:JSON.stringify({message:msg,closeTicket:close})})
+    toast(close ? 'Ticket closed!' : 'Reply sent!'); closeModal(); loadSupport()
+  } catch(e) { toast(e.message,'error') }
+}
+
+// ─── Modal Helpers ────────────────────────────────────────────────────────
+function showModal(html) {
+  document.getElementById('modal-content').innerHTML = html
+  document.getElementById('modal-overlay').classList.remove('hidden')
+}
+function closeModal() { document.getElementById('modal-overlay').classList.add('hidden') }
+document.getElementById('modal-overlay').addEventListener('click', function(e) { if(e.target===this) closeModal() })
+
+function doLogout() {
+  localStorage.clear(); window.location.href='/app/login'
+}
+
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.style.cssText = `background:${type==='error'?'#ff4444':'#00e676'};color:${type==='error'?'#fff':'#000'};padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:8px`
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 2500)
+}
+
+// Init
+loadDashboard()
+// Load users in background for transaction page
+api('/api/admin/users').then(u => { window._adminUsers = u }).catch(()=>{})
+</script>
+</body>
+</html>

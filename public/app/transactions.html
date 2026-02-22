@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Transactions</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.txn-card { background: #141414; border-radius: 12px; padding: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; border: 1px solid #222; }
+.tab-btn { flex: 1; padding: 10px; text-align: center; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; cursor: pointer; color: #666; transition: all 0.2s; }
+.tab-btn.active { color: #00e676; border-bottom-color: #00e676; }
+.status-badge { font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+</style>
+</head>
+<body>
+<div style="background:#111;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #222;position:sticky;top:0;z-index:40;">
+  <button onclick="history.back()" class="text-gray-400 text-lg"><i class="fas fa-chevron-left"></i></button>
+  <span class="font-bold text-white">Transaction History</span>
+  <div class="w-6"></div>
+</div>
+
+<!-- Summary -->
+<div class="p-4 flex gap-3">
+  <div class="flex-1 text-center bg-gray-900 rounded-xl p-3">
+    <div class="text-green-400 font-bold text-lg" id="total-dep">$0</div>
+    <div class="text-gray-500 text-xs">Total Deposited</div>
+  </div>
+  <div class="flex-1 text-center bg-gray-900 rounded-xl p-3">
+    <div class="text-red-400 font-bold text-lg" id="total-wd">$0</div>
+    <div class="text-gray-500 text-xs">Total Withdrawn</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="background:#111; display:flex; border-bottom:1px solid #222;">
+  <button id="tab-all" class="tab-btn active" onclick="switchTab('all')">All</button>
+  <button id="tab-deposit" class="tab-btn" onclick="switchTab('deposit')">Deposits</button>
+  <button id="tab-withdrawal" class="tab-btn" onclick="switchTab('withdrawal')">Withdrawals</button>
+</div>
+
+<div class="p-4" id="txn-content">
+  <div class="text-center text-gray-600 py-12"><i class="fas fa-spinner fa-spin text-2xl mb-3"></i></div>
+</div>
+
+<script>
+const token = localStorage.getItem('tv_token')
+if(!token) window.location.href='/app/login'
+let txns = [], currentTab = 'all'
+
+const statusColors = { pending: '#ffc107', completed: '#00e676', rejected: '#ff4444', processing: '#2196f3' }
+const statusBg = { pending: '#2a2000', completed: '#0a2a0a', rejected: '#2a0a0a', processing: '#0a1a2a' }
+
+async function loadTxns() {
+  try {
+    const res = await fetch('/api/transactions', {headers:{'Authorization':'Bearer '+token}})
+    txns = await res.json()
+    const deps = txns.filter(t=>t.type==='deposit'&&t.status==='completed').reduce((s,t)=>s+t.amount,0)
+    const wds = txns.filter(t=>t.type==='withdrawal'&&t.status==='completed').reduce((s,t)=>s+t.amount,0)
+    document.getElementById('total-dep').textContent = '$'+deps.toFixed(2)
+    document.getElementById('total-wd').textContent = '$'+wds.toFixed(2)
+    renderTxns()
+  } catch(e){}
+}
+
+function switchTab(tab) {
+  currentTab = tab
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.id==='tab-'+tab))
+  renderTxns()
+}
+
+function renderTxns() {
+  const list = currentTab==='all' ? txns : txns.filter(t=>t.type===currentTab)
+  if(!list.length) { document.getElementById('txn-content').innerHTML='<div class="text-center text-gray-600 py-12"><i class="fas fa-receipt text-3xl mb-3"></i><p>No transactions</p></div>'; return; }
+  document.getElementById('txn-content').innerHTML = list.map(t => `
+    <div class="txn-card">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${t.type==='deposit'?'#0a2a0a':'#2a0a0a'}">
+        <i class="fas fa-arrow-${t.type==='deposit'?'down':'up'}" style="color:${t.type==='deposit'?'#00e676':'#ff4444'}"></i>
+      </div>
+      <div class="flex-1">
+        <div class="flex items-center gap-2 mb-0.5">
+          <span class="text-white font-semibold text-sm">${t.type==='deposit'?'Deposit':'Withdrawal'}</span>
+          <span class="status-badge" style="background:${statusBg[t.status]||'#222'};color:${statusColors[t.status]||'#aaa'}">${t.status.toUpperCase()}</span>
+        </div>
+        <div class="text-gray-500 text-xs">${t.method} · ${new Date(t.createdAt).toLocaleDateString()}</div>
+        ${t.note ? `<div class="text-yellow-400 text-xs mt-0.5">${t.note}</div>` : ''}
+      </div>
+      <div class="text-right">
+        <div class="font-bold" style="color:${t.type==='deposit'?'#00e676':'#ff4444'}">${t.type==='deposit'?'+':'-'}$${t.amount.toFixed(2)}</div>
+        ${t.bonusAmount > 0 ? `<div class="text-green-400 text-xs">+$${t.bonusAmount} bonus</div>` : ''}
+      </div>
+    </div>
+  `).join('')
+}
+
+loadTxns()
+</script>
+</body>
+</html>

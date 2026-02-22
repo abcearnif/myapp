@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+  * { box-sizing: border-box; }
+  body { background: #0a0a0a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; max-width: 430px; margin: 0 auto; overflow-x: hidden; }
+  .gradient-text { background: linear-gradient(135deg, #00e676, #00c853); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .btn-primary { background: linear-gradient(135deg, #00e676, #00c853); color: #000; font-weight: 700; border: none; border-radius: 12px; padding: 16px; width: 100%; font-size: 16px; cursor: pointer; transition: all 0.2s; }
+  .btn-primary:hover { opacity: 0.9; transform: scale(0.99); }
+  .input-field { background: #1a1a1a; border: 1px solid #333; border-radius: 12px; padding: 14px 16px; color: #fff; width: 100%; font-size: 15px; outline: none; transition: border-color 0.2s; }
+  .input-field:focus { border-color: #00e676; }
+  .input-field::placeholder { color: #666; }
+  .card { background: #141414; border-radius: 16px; border: 1px solid #222; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; max-width: 350px; text-align: center; animation: slideDown 0.3s ease; }
+  @keyframes slideDown { from { top: -50px; opacity: 0; } to { top: 20px; opacity: 1; } }
+</style>
+</head>
+<body class="flex flex-col justify-center min-h-screen p-6">
+
+<div id="toast-container"></div>
+
+<div class="text-center mb-10">
+  <div class="w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center" style="background: linear-gradient(135deg, #00e676, #00c853)">
+    <i class="fas fa-chart-line text-black text-2xl"></i>
+  </div>
+  <h1 class="text-3xl font-bold text-white">TradeVault</h1>
+  <p class="text-gray-500 mt-1">Binary Trading Platform</p>
+</div>
+
+<div class="card p-6 mb-6">
+  <!-- Tabs -->
+  <div class="flex mb-6 bg-black rounded-xl p-1">
+    <button id="tab-login" onclick="showTab('login')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all" style="background:#1a1a1a; color:#00e676">Login</button>
+    <button id="tab-signup" onclick="showTab('signup')" class="flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all text-gray-400">Sign Up</button>
+  </div>
+
+  <!-- Login Form -->
+  <div id="login-form">
+    <div class="space-y-4">
+      <div>
+        <label class="text-gray-400 text-sm mb-1.5 block">Email Address</label>
+        <input type="email" id="login-email" class="input-field" placeholder="your@email.com">
+      </div>
+      <div class="relative">
+        <label class="text-gray-400 text-sm mb-1.5 block">Password</label>
+        <input type="password" id="login-password" class="input-field pr-12" placeholder="••••••••">
+        <button onclick="togglePass('login-password')" class="absolute right-4 top-10 text-gray-500"><i class="fas fa-eye text-sm"></i></button>
+      </div>
+      <div class="text-right"><a href="#" class="text-green-400 text-sm">Forgot Password?</a></div>
+      <button onclick="doLogin()" id="login-btn" class="btn-primary">Sign In</button>
+    </div>
+    <div class="mt-4 text-center text-sm text-gray-500">
+      Demo: <span class="text-green-400 cursor-pointer" onclick="fillDemo('user')">User</span> | 
+      <span class="text-yellow-400 cursor-pointer" onclick="fillDemo('admin')">Admin</span>
+    </div>
+  </div>
+
+  <!-- Signup Form -->
+  <div id="signup-form" class="hidden">
+    <div class="space-y-4">
+      <div>
+        <label class="text-gray-400 text-sm mb-1.5 block">Full Name</label>
+        <input type="text" id="signup-name" class="input-field" placeholder="Zahir Ali">
+      </div>
+      <div>
+        <label class="text-gray-400 text-sm mb-1.5 block">Email Address</label>
+        <input type="email" id="signup-email" class="input-field" placeholder="your@email.com">
+      </div>
+      <div class="relative">
+        <label class="text-gray-400 text-sm mb-1.5 block">Password</label>
+        <input type="password" id="signup-password" class="input-field pr-12" placeholder="Min 8 characters">
+        <button onclick="togglePass('signup-password')" class="absolute right-4 top-10 text-gray-500"><i class="fas fa-eye text-sm"></i></button>
+      </div>
+      <div>
+        <label class="text-gray-400 text-sm mb-1.5 block">Referral Code <span class="text-gray-600">(optional)</span></label>
+        <input type="text" id="signup-ref" class="input-field" placeholder="Enter referral code">
+      </div>
+      <div class="flex items-start gap-3">
+        <input type="checkbox" id="agree" class="mt-1 w-4 h-4 accent-green-500">
+        <label for="agree" class="text-gray-400 text-sm">I agree to the <a href="#" class="text-green-400">Terms of Service</a> and <a href="#" class="text-green-400">Privacy Policy</a></label>
+      </div>
+      <button onclick="doSignup()" id="signup-btn" class="btn-primary">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = ''
+function showTab(tab) {
+  document.getElementById('login-form').classList.toggle('hidden', tab !== 'login')
+  document.getElementById('signup-form').classList.toggle('hidden', tab !== 'signup')
+  document.getElementById('tab-login').style.cssText = tab==='login' ? 'background:#1a1a1a;color:#00e676' : 'background:transparent;color:#666'
+  document.getElementById('tab-signup').style.cssText = tab==='signup' ? 'background:#1a1a1a;color:#00e676' : 'background:transparent;color:#666'
+}
+function togglePass(id) { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; }
+function fillDemo(type) {
+  if(type==='admin') { document.getElementById('login-email').value='admin@tradevault.com'; document.getElementById('login-password').value='admin123'; }
+  else { document.getElementById('login-email').value='zahir@example.com'; document.getElementById('login-password').value='user123'; }
+}
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.className = 'toast'
+  t.style.cssText = type==='error' ? 'background:#ff4444;color:#fff' : type==='info' ? 'background:#2196F3;color:#fff' : 'background:#00e676;color:#000'
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 3000)
+}
+async function doLogin() {
+  const btn = document.getElementById('login-btn')
+  const email = document.getElementById('login-email').value.trim()
+  const password = document.getElementById('login-password').value
+  if(!email || !password) { toast('Please fill all fields','error'); return; }
+  btn.textContent = 'Signing in...'
+  btn.disabled = true
+  try {
+    const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, password}) })
+    const data = await res.json()
+    if(!res.ok) { toast(data.error || 'Login failed','error'); btn.textContent='Sign In'; btn.disabled=false; return; }
+    localStorage.setItem('tv_token', data.token)
+    localStorage.setItem('tv_user', JSON.stringify(data.user))
+    toast('Welcome back, ' + data.user.name + '!')
+    setTimeout(() => { window.location.href = data.user.role === 'admin' ? '/app/admin' : '/app/terminal' }, 800)
+  } catch(e) { toast('Network error','error'); btn.textContent='Sign In'; btn.disabled=false; }
+}
+async function doSignup() {
+  const btn = document.getElementById('signup-btn')
+  const name = document.getElementById('signup-name').value.trim()
+  const email = document.getElementById('signup-email').value.trim()
+  const password = document.getElementById('signup-password').value
+  const referralCode = document.getElementById('signup-ref').value.trim()
+  if(!name||!email||!password) { toast('Please fill all fields','error'); return; }
+  if(password.length < 6) { toast('Password must be at least 6 characters','error'); return; }
+  if(!document.getElementById('agree').checked) { toast('Please agree to terms','error'); return; }
+  btn.textContent = 'Creating account...'
+  btn.disabled = true
+  try {
+    const res = await fetch('/api/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, email, password, referralCode}) })
+    const data = await res.json()
+    if(!res.ok) { toast(data.error || 'Signup failed','error'); btn.textContent='Create Account'; btn.disabled=false; return; }
+    localStorage.setItem('tv_token', data.token)
+    localStorage.setItem('tv_user', JSON.stringify(data.user))
+    toast('Account created! Welcome ' + data.user.name + '!')
+    setTimeout(() => { window.location.href = '/app/terminal' }, 800)
+  } catch(e) { toast('Network error','error'); btn.textContent='Create Account'; btn.disabled=false; }
+}
+if(localStorage.getItem('tv_token')) {
+  const u = JSON.parse(localStorage.getItem('tv_user')||'{}')
+  window.location.href = u.role === 'admin' ? '/app/admin' : '/app/terminal'
+}
+document.addEventListener('keydown', e => { if(e.key==='Enter') { if(!document.getElementById('signup-form').classList.contains('hidden')) doSignup(); else doLogin(); } })
+</script>
+</body>
+</html>

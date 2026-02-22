@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Market</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; min-height: 100vh; color: #fff; }
+.nav-bar { background: #111; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 8px 0 12px; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 50; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #666; cursor: pointer; padding: 2px 14px; font-size: 10px; }
+.nav-item.active { color: #00e676; }
+.nav-item i { font-size: 18px; }
+.asset-row { background: #141414; border-radius: 12px; padding: 14px; margin-bottom: 8px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 12px; }
+.asset-row:hover { background: #1a1a1a; border-color: #333; }
+.mini-chart { display: flex; align-items: flex-end; gap: 1px; height: 28px; }
+.mini-bar { width: 3px; border-radius: 1px; }
+.cat-tab { border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; border: 1px solid #333; color: #aaa; white-space: nowrap; }
+.cat-tab.active { background: #00e676; color: #000; border-color: #00e676; }
+</style>
+</head>
+<body>
+<div style="background:#111;padding:14px 16px;border-bottom:1px solid #222;position:sticky;top:0;z-index:40;">
+  <h1 class="text-white font-bold text-lg mb-3">Market</h1>
+  <div style="background:#1a1a1a;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;">
+    <i class="fas fa-search text-gray-500 text-sm"></i>
+    <input id="search" type="text" placeholder="Search assets..." class="bg-transparent text-white outline-none flex-1 text-sm" oninput="filterAssets()">
+  </div>
+</div>
+
+<div class="p-4">
+  <!-- Category Tabs -->
+  <div class="flex gap-2 mb-4 overflow-x-auto pb-1">
+    <button onclick="filterCat('all')" class="cat-tab active" data-cat="all">All</button>
+    <button onclick="filterCat('index')" class="cat-tab" data-cat="index">Indices</button>
+    <button onclick="filterCat('forex')" class="cat-tab" data-cat="forex">Forex</button>
+    <button onclick="filterCat('crypto')" class="cat-tab" data-cat="crypto">Crypto</button>
+    <button onclick="filterCat('commodity')" class="cat-tab" data-cat="commodity">Commodities</button>
+  </div>
+
+  <div id="asset-list"></div>
+</div>
+
+<div class="nav-bar">
+  <div class="nav-item" onclick="window.location.href='/app/terminal'"><i class="fas fa-chart-candlestick"></i>Terminal</div>
+  <div class="nav-item" onclick="window.location.href='/app/trades'"><i class="fas fa-exchange-alt"></i>Trades</div>
+  <div class="nav-item active"><i class="fas fa-store"></i>Market</div>
+  <div class="nav-item" onclick="window.location.href='/app/rewards'"><i class="fas fa-trophy"></i>Rewards</div>
+  <div class="nav-item" onclick="window.location.href='/app/help'"><i class="fas fa-question-circle"></i>Help</div>
+</div>
+
+<script>
+const token = localStorage.getItem('tv_token')
+if(!token) window.location.href='/app/login'
+let assets = [], filteredAssets = [], currentCat = 'all'
+const prices = {}
+const colors = { index:'#ff4444', forex:'#2196f3', crypto:'#ff9800', commodity:'#9c27b0' }
+const icons = { index:'fa-chart-line', forex:'fa-dollar-sign', crypto:'fa-bitcoin', commodity:'fa-gem' }
+
+async function loadAssets() {
+  const res = await fetch('/api/assets', {headers:{'Authorization':'Bearer '+token}})
+  assets = await res.json()
+  // Init prices
+  const basePrices = {'asset-001':5771,'asset-002':1.082,'asset-003':67500,'asset-004':2340,'asset-005':5200,'asset-006':1.265,'asset-007':3400,'asset-008':78}
+  assets.forEach(a => { prices[a.id] = {current: basePrices[a.id]||100, prev: basePrices[a.id]||100, change: 0} })
+  filterCat(currentCat)
+  startPriceFeed()
+}
+
+function startPriceFeed() {
+  setInterval(() => {
+    assets.forEach(a => {
+      const base = prices[a.id]?.current || 100
+      const change = (Math.random()-0.48) * base * 0.001
+      prices[a.id] = {
+        prev: prices[a.id]?.current || base,
+        current: parseFloat((base+change).toFixed(base<10?4:base<100?2:base<10000?2:0)),
+        change: ((change/base)*100).toFixed(2)
+      }
+    })
+    renderAssets(filteredAssets)
+  }, 2000)
+}
+
+function filterCat(cat) {
+  currentCat = cat
+  document.querySelectorAll('.cat-tab').forEach(b => b.classList.toggle('active', b.dataset.cat===cat))
+  filteredAssets = cat==='all' ? assets : assets.filter(a => a.category===cat)
+  renderAssets(filteredAssets)
+}
+
+function filterAssets() {
+  const q = document.getElementById('search').value.toLowerCase()
+  filteredAssets = (currentCat==='all' ? assets : assets.filter(a=>a.category===currentCat)).filter(a => a.name.toLowerCase().includes(q)||a.symbol.toLowerCase().includes(q))
+  renderAssets(filteredAssets)
+}
+
+function renderAssets(list) {
+  document.getElementById('asset-list').innerHTML = list.map(a => {
+    const p = prices[a.id] || {current:100, change:0}
+    const isUp = parseFloat(p.change) >= 0
+    const miniChartData = Array.from({length:12},()=>Math.random())
+    return `
+    <div class="asset-row" onclick="openAsset('${a.id}')">
+      <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style="background:${colors[a.category]||'#333'}">
+        <i class="fas ${icons[a.category]||'fa-chart-bar'} text-white text-sm"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-white font-semibold text-sm">${a.name}</div>
+        <div class="text-gray-500 text-xs">${a.symbol} · ${a.payout}% payout</div>
+      </div>
+      <div class="mini-chart mx-3">
+        ${miniChartData.map((v,i) => `<div class="mini-bar" style="height:${Math.max(4,v*28)}px;background:${i===11?(isUp?'#00e676':'#ff4444'):'#333'}"></div>`).join('')}
+      </div>
+      <div class="text-right flex-shrink-0">
+        <div class="font-bold text-sm text-white">${p.current}</div>
+        <div class="text-xs font-semibold" style="color:${isUp?'#00e676':'#ff4444'}">${isUp?'+':''}${p.change}%</div>
+      </div>
+    </div>`
+  }).join('') || '<div class="text-center text-gray-600 py-8">No assets found</div>'
+}
+
+function openAsset(id) {
+  // Store selected asset and go to terminal
+  localStorage.setItem('selected_asset', id)
+  window.location.href = '/app/terminal'
+}
+
+loadAssets()
+</script>
+</body>
+</html>

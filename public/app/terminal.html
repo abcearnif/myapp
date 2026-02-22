@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TradeVault - Terminal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0d0d0d; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 430px; margin: 0 auto; height: 100vh; overflow: hidden; color: #fff; position: relative; }
+.top-bar { background: #111; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #222; flex-shrink: 0; }
+.asset-badge { background: #1e1e1e; border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.payout-badge { background: #00e676; color: #000; font-weight: 700; border-radius: 6px; padding: 2px 7px; font-size: 12px; }
+.chart-container { position: relative; background: #0d0d0d; flex: 1; overflow: hidden; }
+canvas#chart { width: 100% !important; }
+.price-overlay { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.8); border: 1px solid #00e676; border-radius: 6px; padding: 4px 10px; font-size: 13px; font-weight: 700; color: #00e676; z-index: 10; }
+.pct-left { position: absolute; left: 8px; top: 10px; font-size: 11px; color: #ff4444; font-weight: 600; z-index: 10; }
+.pct-bottom { position: absolute; left: 8px; bottom: 10px; font-size: 11px; color: #00e676; font-weight: 600; z-index: 10; }
+.bottom-panel { background: #111; border-top: 1px solid #222; flex-shrink: 0; }
+.timeframe-btn { background: #1e1e1e; border: none; color: #aaa; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.timeframe-btn.active { background: #333; color: #fff; }
+.amount-btn { background: #1e1e1e; border: none; color: #fff; border-radius: 8px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+.trade-amount { background: transparent; border: none; color: #fff; font-size: 18px; font-weight: 700; text-align: center; width: 80px; outline: none; }
+.btn-down { background: linear-gradient(135deg, #ff3333, #cc0000); border: none; border-radius: 14px; padding: 16px; flex: 1; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
+.btn-down:active { transform: scale(0.97); }
+.btn-up { background: linear-gradient(135deg, #00e676, #00c853); border: none; border-radius: 14px; padding: 16px; flex: 1; font-size: 16px; font-weight: 700; color: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
+.btn-up:active { transform: scale(0.97); }
+.btn-timer { background: #1e1e1e; border: none; border-radius: 12px; padding: 12px; color: #aaa; cursor: pointer; font-size: 18px; }
+.nav-bar { background: #111; border-top: 1px solid #222; display: flex; justify-content: space-around; padding: 8px 0 12px; flex-shrink: 0; }
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #666; cursor: pointer; padding: 2px 14px; font-size: 10px; transition: color 0.2s; }
+.nav-item.active { color: #00e676; }
+.nav-item i { font-size: 18px; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; display: flex; align-items: flex-end; max-width: 430px; margin: 0 auto; }
+.modal-content { background: #141414; border-radius: 20px 20px 0 0; width: 100%; padding: 20px; max-height: 70vh; overflow-y: auto; border-top: 1px solid #333; }
+.modal-handle { width: 40px; height: 4px; background: #333; border-radius: 2px; margin: 0 auto 16px; }
+.asset-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; cursor: pointer; transition: background 0.15s; }
+.asset-item:hover { background: #1e1e1e; }
+.asset-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.demo-badge { background: #ff9800; color: #000; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 2px 6px; }
+.trade-result-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 200; display: flex; align-items: center; justify-content: center; max-width: 430px; margin: 0 auto; }
+.trade-result-card { background: #141414; border-radius: 20px; padding: 32px 24px; text-align: center; width: 300px; border: 2px solid; animation: bounceIn 0.4s ease; }
+@keyframes bounceIn { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.05); } 100% { transform: scale(1); opacity: 1; } }
+.progress-ring { width: 60px; height: 60px; position: relative; margin: 0 auto 8px; }
+.progress-ring circle { fill: none; stroke-width: 4; }
+#timer-ring-bg { stroke: #333; }
+#timer-ring { stroke: #00e676; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1s linear; }
+.active-trade-bar { background: #1a2a1a; border-top: 1px solid #00e676; padding: 8px 16px; display: flex; align-items: center; gap: 10px; font-size: 12px; }
+</style>
+</head>
+<body class="flex flex-col">
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="flex items-center gap-3">
+    <img src="" id="user-avatar-img" class="w-8 h-8 rounded-full bg-gray-700 hidden">
+    <div id="user-avatar" class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center relative cursor-pointer" onclick="window.location.href='/app/profile'">
+      <i class="fas fa-user text-gray-300 text-xs"></i>
+      <span id="notif-badge" class="absolute -top-1 -right-1 bg-green-500 text-black text-xs font-bold rounded-full w-4 h-4 items-center justify-center hidden" style="font-size:9px"></span>
+    </div>
+    <div class="text-center">
+      <div class="font-bold text-lg" id="balance-display">$0.00</div>
+      <div class="text-xs text-gray-500 flex items-center gap-1 cursor-pointer" id="account-toggle">
+        <span id="account-mode">USD Account</span>
+        <i class="fas fa-chevron-down text-xs"></i>
+      </div>
+    </div>
+  </div>
+  <button onclick="window.location.href='/app/deposit'" class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:#00e676">
+    <i class="fas fa-wallet text-black text-sm"></i>
+  </button>
+</div>
+
+<!-- Asset Bar -->
+<div style="background:#111; padding: 10px 16px; border-bottom: 1px solid #222; display:flex; align-items:center; justify-content:space-between;">
+  <div class="asset-badge" onclick="showAssetModal()">
+    <div id="asset-icon-bar" class="w-6 h-6 rounded flex items-center justify-center text-xs font-bold" style="background:#ff4444; color:#fff">X</div>
+    <span class="font-semibold text-sm" id="asset-name-bar">Asia Comp...</span>
+    <span class="payout-badge" id="payout-bar">89%</span>
+    <i class="fas fa-chevron-down text-gray-500 text-xs"></i>
+  </div>
+  <div class="flex items-center gap-3">
+    <button class="text-gray-400 text-xs font-semibold" id="live-indicator">
+      <span class="w-2 h-2 bg-green-500 rounded-full inline-block mr-1 animate-pulse"></span>LIVE
+    </button>
+    <button onclick="showChartModal()" class="text-gray-400 text-xs font-semibold">
+      <i class="fas fa-chart-bar mr-1"></i>
+    </button>
+    <button class="text-gray-400 text-xs font-semibold" id="tf-display" onclick="showTfModal()">
+      <i class="fas fa-clock mr-1"></i><span id="tf-label">5s</span>
+    </button>
+  </div>
+</div>
+
+<!-- Chart Area -->
+<div class="chart-container" id="chart-wrap" style="height: 240px; position:relative;">
+  <div class="pct-left" id="high-pct">59%</div>
+  <div class="pct-bottom" id="low-pct">41%</div>
+  <canvas id="chart"></canvas>
+  <div class="price-overlay" id="current-price">5771.75</div>
+  <!-- Active trade indicator -->
+  <div id="active-trade-bar" class="active-trade-bar hidden">
+    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+    <span class="text-green-400 font-semibold" id="active-trade-dir">UP</span>
+    <span class="text-gray-300" id="active-trade-info">$100 closes in <span id="trade-countdown">--</span>s</span>
+    <div class="ml-auto">
+      <svg class="progress-ring" width="24" height="24">
+        <circle id="timer-mini-bg" cx="12" cy="12" r="9" fill="none" stroke="#333" stroke-width="3"/>
+        <circle id="timer-mini" cx="12" cy="12" r="9" fill="none" stroke="#00e676" stroke-width="3" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="0" transform="rotate(-90 12 12)"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Panel -->
+<div class="bottom-panel" style="padding: 12px 16px;">
+  <!-- Fixed Time Mode & Profit -->
+  <div class="flex items-center justify-between mb-3">
+    <div class="flex items-center gap-2">
+      <span class="text-gray-400 text-xs">Fixed Time mode</span>
+      <label class="relative inline-flex items-center cursor-pointer">
+        <input type="checkbox" id="fixed-toggle" class="sr-only peer" checked>
+        <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-gray-300 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+      </label>
+    </div>
+    <div class="flex items-center gap-1 text-xs text-gray-400">
+      <span>Profit:</span><span class="text-green-400 font-bold" id="profit-display">+$249.20</span>
+      <i class="fas fa-question-circle text-gray-600 text-xs"></i>
+    </div>
+  </div>
+
+  <!-- Timeframe + Amount Row -->
+  <div class="flex items-center gap-3 mb-3">
+    <div class="flex items-center gap-1 bg-black rounded-xl p-1 flex-1">
+      <button class="amount-btn" onclick="adjustTime(-1)">−</button>
+      <div class="flex-1 text-center">
+        <div class="text-white font-bold text-sm" id="time-display">1 min</div>
+      </div>
+      <button class="amount-btn" onclick="adjustTime(1)">+</button>
+    </div>
+    <div class="flex items-center gap-1 bg-black rounded-xl p-1 flex-1">
+      <button class="amount-btn" onclick="adjustAmount(-10)">−</button>
+      <div class="flex-1 text-center">
+        <input class="trade-amount" id="trade-amount" value="100" min="1">
+      </div>
+      <button class="amount-btn" onclick="adjustAmount(10)">+</button>
+    </div>
+  </div>
+
+  <!-- Trade Buttons -->
+  <div class="flex items-center gap-3">
+    <button class="btn-down" onclick="placeTrade('down')">
+      Down <i class="fas fa-arrow-down"></i>
+    </button>
+    <button class="btn-timer" onclick="toggleDemo()">
+      <i id="demo-icon" class="fas fa-flask"></i>
+    </button>
+    <button class="btn-up" onclick="placeTrade('up')">
+      Up <i class="fas fa-arrow-up"></i>
+    </button>
+  </div>
+
+  <!-- Demo indicator -->
+  <div class="text-center mt-2">
+    <span id="demo-badge" class="demo-badge hidden">DEMO MODE</span>
+    <span id="demo-balance" class="text-gray-500 text-xs hidden">Demo Balance: $<span id="demo-bal-val">10000</span></span>
+  </div>
+</div>
+
+<!-- Nav Bar -->
+<div class="nav-bar">
+  <div class="nav-item active" onclick="window.location.href='/app/terminal'">
+    <i class="fas fa-chart-candlestick"></i>Terminal
+  </div>
+  <div class="nav-item" onclick="window.location.href='/app/trades'">
+    <i class="fas fa-exchange-alt"></i>Trades
+  </div>
+  <div class="nav-item" onclick="window.location.href='/app/market'">
+    <i class="fas fa-store"></i>Market
+  </div>
+  <div class="nav-item" onclick="window.location.href='/app/rewards'">
+    <i class="fas fa-trophy"></i>Rewards
+  </div>
+  <div class="nav-item" onclick="window.location.href='/app/help'">
+    <i class="fas fa-question-circle"></i>Help
+  </div>
+</div>
+
+<!-- Asset Modal -->
+<div id="asset-modal" class="modal hidden" onclick="closeModals()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3 class="font-bold text-white mb-4 text-lg">Select Asset</h3>
+    <div class="flex gap-2 mb-4 overflow-x-auto pb-2" id="category-tabs">
+      <button onclick="filterAssets('all')" class="cat-btn whitespace-nowrap bg-green-500 text-black text-xs font-bold px-3 py-1.5 rounded-full" data-cat="all">All</button>
+      <button onclick="filterAssets('index')" class="cat-btn whitespace-nowrap bg-gray-800 text-gray-300 text-xs font-bold px-3 py-1.5 rounded-full" data-cat="index">Indices</button>
+      <button onclick="filterAssets('forex')" class="cat-btn whitespace-nowrap bg-gray-800 text-gray-300 text-xs font-bold px-3 py-1.5 rounded-full" data-cat="forex">Forex</button>
+      <button onclick="filterAssets('crypto')" class="cat-btn whitespace-nowrap bg-gray-800 text-gray-300 text-xs font-bold px-3 py-1.5 rounded-full" data-cat="crypto">Crypto</button>
+      <button onclick="filterAssets('commodity')" class="cat-btn whitespace-nowrap bg-gray-800 text-gray-300 text-xs font-bold px-3 py-1.5 rounded-full" data-cat="commodity">Commodities</button>
+    </div>
+    <div id="asset-list"></div>
+  </div>
+</div>
+
+<!-- Chart Settings Modal -->
+<div id="chart-modal" class="modal hidden" onclick="closeModals()">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3 class="font-bold text-white mb-4">Chart Settings</h3>
+    <div class="mb-4">
+      <p class="text-gray-400 text-sm mb-2 flex items-center gap-1">CANDLE TIME FRAME <i class="fas fa-question-circle text-xs"></i></p>
+      <div class="flex gap-2" id="candle-tf">
+        <button onclick="setCandleTf('5s', this)" class="timeframe-btn active">5s</button>
+        <button onclick="setCandleTf('10s', this)" class="timeframe-btn">10s</button>
+        <button onclick="setCandleTf('15s', this)" class="timeframe-btn">15s</button>
+        <button onclick="setCandleTf('20s', this)" class="timeframe-btn">20s</button>
+        <button onclick="setCandleTf('30s', this)" class="timeframe-btn">30s</button>
+        <button onclick="setCandleTf('1m', this)" class="timeframe-btn">1m</button>
+      </div>
+    </div>
+    <div>
+      <p class="text-gray-400 text-sm mb-2">CHART TYPE</p>
+      <div class="flex gap-2">
+        <button onclick="setChartType('area', this)" class="timeframe-btn">Area</button>
+        <button onclick="setChartType('candlestick', this)" class="timeframe-btn active"><i class="fas fa-chart-bar mr-1"></i>Candlestick</button>
+        <button onclick="setChartType('heikin', this)" class="timeframe-btn"><i class="fas fa-chart-bar mr-1"></i>Heikin Ash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Trade Result -->
+<div id="trade-result" class="trade-result-overlay hidden">
+  <div id="trade-result-card" class="trade-result-card">
+    <div id="result-icon" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+      <i class="fas fa-check"></i>
+    </div>
+    <div id="result-title" class="text-xl font-bold mb-1">Trade Won!</div>
+    <div id="result-profit" class="text-3xl font-bold mb-2">+$87.00</div>
+    <div id="result-sub" class="text-gray-400 text-sm mb-6">Asia Composite Index · UP</div>
+    <button onclick="closeResult()" class="btn-primary">Continue Trading</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast-container" style="position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:9999;width:90%;max-width:400px;"></div>
+
+<script>
+const API = ''
+let token = localStorage.getItem('tv_token')
+let user = JSON.parse(localStorage.getItem('tv_user') || '{}')
+let assets = []
+let currentAsset = null
+let isDemo = false
+let timeframes = ['5s','10s','15s','20s','30s','1min','5min']
+let timeframeLabels = ['5s','10s','15s','20s','30s','1 min','5 min']
+let currentTfIdx = 5 // 1 min
+let chartData = { labels: [], prices: [] }
+let priceInterval = null
+let activeTradeTimer = null
+let currentChartType = 'candlestick'
+let candleData = []
+
+if(!token) window.location.href = '/app/login'
+
+// Initialize Chart
+const ctx = document.getElementById('chart').getContext('2d')
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: [],
+    datasets: [{
+      data: [],
+      borderColor: '#00e676',
+      borderWidth: 1.5,
+      fill: true,
+      backgroundColor: (ctx) => {
+        const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200)
+        gradient.addColorStop(0, 'rgba(0,230,118,0.15)')
+        gradient.addColorStop(1, 'rgba(0,230,118,0)')
+        return gradient
+      },
+      tension: 0.3,
+      pointRadius: 0,
+    }]
+  },
+  options: {
+    animation: false,
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: { display: false },
+      y: { display: false }
+    },
+    plugins: { legend: { display: false }, tooltip: { enabled: false } },
+    layout: { padding: { right: 60, left: 30, top: 10, bottom: 10 } }
+  }
+})
+
+// Generate initial price data
+function initPriceData(base) {
+  chartData.labels = []
+  chartData.prices = []
+  const now = Date.now()
+  for(let i = 60; i >= 0; i--) {
+    const t = new Date(now - i * 5000)
+    chartData.labels.push(t.toLocaleTimeString())
+    const price = base + (Math.random() - 0.5) * base * 0.003
+    chartData.prices.push(parseFloat(price.toFixed(base < 10 ? 4 : base < 100 ? 2 : base < 10000 ? 2 : 0)))
+  }
+  chart.data.labels = chartData.labels
+  chart.data.datasets[0].data = chartData.prices
+  chart.update()
+}
+
+async function loadAssets() {
+  try {
+    const res = await fetch('/api/assets', { headers: {'Authorization':'Bearer '+token} })
+    assets = await res.json()
+    currentAsset = assets[0]
+    updateAssetBar()
+    initPriceData(5771)
+    startPriceFeed()
+  } catch(e) { console.error(e) }
+}
+
+function updateAssetBar() {
+  if(!currentAsset) return
+  document.getElementById('asset-name-bar').textContent = currentAsset.name.substring(0,12) + (currentAsset.name.length > 12 ? '...' : '')
+  document.getElementById('payout-bar').textContent = currentAsset.payout + '%'
+  updateProfitDisplay()
+}
+
+function updateProfitDisplay() {
+  const amt = parseFloat(document.getElementById('trade-amount').value) || 100
+  const profit = (amt * (currentAsset?.payout || 87) / 100).toFixed(2)
+  document.getElementById('profit-display').textContent = '+$' + profit
+}
+
+let basePrices = { 'asset-001': 5771, 'asset-002': 1.0820, 'asset-003': 67500, 'asset-004': 2340, 'asset-005': 5200, 'asset-006': 1.265, 'asset-007': 3400, 'asset-008': 78 }
+
+function startPriceFeed() {
+  if(priceInterval) clearInterval(priceInterval)
+  priceInterval = setInterval(() => {
+    if(!currentAsset) return
+    const base = basePrices[currentAsset.id] || 100
+    const prev = chartData.prices[chartData.prices.length - 1] || base
+    const change = (Math.random() - 0.48) * base * 0.001
+    const newPrice = parseFloat((prev + change).toFixed(prev < 10 ? 4 : prev < 100 ? 2 : prev < 10000 ? 2 : 0))
+    basePrices[currentAsset.id] = newPrice
+    chartData.prices.push(newPrice)
+    chartData.labels.push(new Date().toLocaleTimeString())
+    if(chartData.prices.length > 80) { chartData.prices.shift(); chartData.labels.shift(); }
+    chart.data.labels = chartData.labels
+    chart.data.datasets[0].data = chartData.prices
+    chart.data.datasets[0].borderColor = newPrice >= prev ? '#00e676' : '#ff4444'
+    chart.data.datasets[0].backgroundColor = (ctx) => {
+      const gradient = ctx.chart.ctx.createLinearGradient(0, 0, 0, 200)
+      const color = newPrice >= prev ? '0,230,118' : '255,68,68'
+      gradient.addColorStop(0, `rgba(${color},0.15)`)
+      gradient.addColorStop(1, `rgba(${color},0)`)
+      return gradient
+    }
+    chart.update()
+    document.getElementById('current-price').textContent = newPrice.toFixed(prev < 10 ? 4 : prev < 100 ? 2 : 2)
+    document.getElementById('current-price').style.color = newPrice >= prev ? '#00e676' : '#ff4444'
+    // Update high/low pcts
+    const prices = chartData.prices
+    const min = Math.min(...prices)
+    const max = Math.max(...prices)
+    const range = max - min
+    const upPct = range > 0 ? Math.round((max - newPrice) / range * 100) : 50
+    const downPct = 100 - upPct
+    document.getElementById('high-pct').textContent = upPct + '%'
+    document.getElementById('low-pct').textContent = downPct + '%'
+  }, 1000)
+}
+
+async function loadUser() {
+  try {
+    const res = await fetch('/api/user/me', { headers: {'Authorization':'Bearer '+token} })
+    if(!res.ok) { localStorage.clear(); window.location.href='/app/login'; return; }
+    user = await res.json()
+    localStorage.setItem('tv_user', JSON.stringify(user))
+    updateUI()
+  } catch(e) {}
+}
+
+function updateUI() {
+  const bal = isDemo ? user.demoBalance : user.balance
+  document.getElementById('balance-display').textContent = '$' + (bal || 0).toFixed(2)
+  document.getElementById('account-mode').textContent = isDemo ? 'Demo Account' : 'USD Account'
+  const notifBadge = document.getElementById('notif-badge')
+  if(user.notifications > 0) {
+    notifBadge.textContent = user.notifications
+    notifBadge.classList.remove('hidden')
+    notifBadge.classList.add('flex')
+  } else { notifBadge.classList.add('hidden') }
+  if(isDemo) {
+    document.getElementById('demo-badge').classList.remove('hidden')
+    document.getElementById('demo-balance').classList.remove('hidden')
+    document.getElementById('demo-bal-val').textContent = (user.demoBalance || 10000).toFixed(2)
+    document.getElementById('demo-icon').className = 'fas fa-flask text-yellow-400'
+  } else {
+    document.getElementById('demo-badge').classList.add('hidden')
+    document.getElementById('demo-balance').classList.add('hidden')
+    document.getElementById('demo-icon').className = 'fas fa-flask'
+  }
+}
+
+function adjustAmount(delta) {
+  const input = document.getElementById('trade-amount')
+  let val = parseFloat(input.value) + delta
+  if(val < 1) val = 1
+  input.value = val
+  updateProfitDisplay()
+}
+
+function adjustTime(delta) {
+  currentTfIdx = Math.max(0, Math.min(timeframes.length - 1, currentTfIdx + delta))
+  document.getElementById('time-display').textContent = timeframeLabels[currentTfIdx]
+  document.getElementById('tf-label').textContent = timeframes[currentTfIdx]
+}
+
+function toggleDemo() {
+  isDemo = !isDemo
+  updateUI()
+  toast(isDemo ? 'Demo mode enabled' : 'Live trading enabled', isDemo ? 'info' : 'success')
+}
+
+async function placeTrade(direction) {
+  if(!currentAsset) { toast('Select an asset first', 'error'); return; }
+  const amount = parseFloat(document.getElementById('trade-amount').value)
+  if(!amount || amount < 1) { toast('Enter valid amount', 'error'); return; }
+  const timeframe = timeframes[currentTfIdx]
+  try {
+    const res = await fetch('/api/trade/place', {
+      method: 'POST',
+      headers: {'Authorization':'Bearer '+token, 'Content-Type':'application/json'},
+      body: JSON.stringify({ assetId: currentAsset.id, direction, amount, timeframe, isDemo })
+    })
+    const data = await res.json()
+    if(!res.ok) { toast(data.error || 'Trade failed', 'error'); return; }
+    toast(`${direction.toUpperCase()} trade placed! $${amount}`, direction === 'up' ? 'success' : 'info')
+    startTradeCountdown(data.trade, data.duration, direction, amount)
+    await loadUser()
+  } catch(e) { toast('Error placing trade', 'error'); }
+}
+
+function startTradeCountdown(trade, duration, direction, amount) {
+  const bar = document.getElementById('active-trade-bar')
+  bar.classList.remove('hidden')
+  document.getElementById('active-trade-dir').textContent = direction.toUpperCase()
+  document.getElementById('active-trade-dir').style.color = direction === 'up' ? '#00e676' : '#ff4444'
+  let remaining = Math.ceil(duration / 1000)
+  const total = remaining
+  document.getElementById('trade-countdown').textContent = remaining
+  if(activeTradeTimer) clearInterval(activeTradeTimer)
+  activeTradeTimer = setInterval(async () => {
+    remaining--
+    document.getElementById('trade-countdown').textContent = remaining
+    const mini = document.getElementById('timer-mini')
+    const circum = 56.5
+    mini.style.strokeDashoffset = circum * (1 - remaining / total)
+    if(remaining <= 0) {
+      clearInterval(activeTradeTimer)
+      bar.classList.add('hidden')
+      // Check trade result
+      await loadUser()
+      setTimeout(async () => {
+        try {
+          const res = await fetch('/api/trade/' + trade.id, { headers: {'Authorization':'Bearer '+token} })
+          const t = await res.json()
+          showTradeResult(t)
+        } catch(e) {}
+      }, 500)
+    }
+  }, 1000)
+}
+
+function showTradeResult(trade) {
+  const won = trade.status === 'won'
+  const card = document.getElementById('trade-result-card')
+  card.style.borderColor = won ? '#00e676' : '#ff4444'
+  document.getElementById('result-icon').style.background = won ? '#00e676' : '#ff4444'
+  document.getElementById('result-icon').style.color = won ? '#000' : '#fff'
+  document.getElementById('result-icon').innerHTML = won ? '<i class="fas fa-check text-2xl"></i>' : '<i class="fas fa-times text-2xl"></i>'
+  document.getElementById('result-title').textContent = won ? '🎉 Trade Won!' : 'Trade Lost'
+  document.getElementById('result-profit').textContent = won ? '+$' + Math.abs(trade.profit || 0).toFixed(2) : '-$' + Math.abs(trade.amount || 0).toFixed(2)
+  document.getElementById('result-profit').style.color = won ? '#00e676' : '#ff4444'
+  document.getElementById('result-sub').textContent = trade.asset + ' · ' + (trade.direction || '').toUpperCase()
+  document.getElementById('trade-result').classList.remove('hidden')
+  if(won) confetti()
+}
+
+function confetti() {
+  // Simple confetti effect
+  for(let i = 0; i < 20; i++) {
+    const el = document.createElement('div')
+    el.style.cssText = `position:fixed;width:8px;height:8px;border-radius:50%;top:${Math.random()*100}%;left:${Math.random()*100}%;background:${['#00e676','#ff9800','#2196f3','#e91e63'][Math.floor(Math.random()*4)]};z-index:9999;animation:fall 1.5s ease forwards;pointer-events:none`
+    document.body.appendChild(el)
+    setTimeout(() => el.remove(), 2000)
+  }
+}
+
+function closeResult() {
+  document.getElementById('trade-result').classList.add('hidden')
+  loadUser()
+}
+
+function showAssetModal() { document.getElementById('asset-modal').classList.remove('hidden'); renderAssets(assets); }
+function showChartModal() { document.getElementById('chart-modal').classList.remove('hidden'); }
+function showTfModal() { showChartModal(); }
+function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden')); }
+
+function filterAssets(cat) {
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('bg-green-500', b.dataset.cat === cat)
+    b.classList.toggle('text-black', b.dataset.cat === cat)
+    b.classList.toggle('bg-gray-800', b.dataset.cat !== cat)
+    b.classList.toggle('text-gray-300', b.dataset.cat !== cat)
+  })
+  const filtered = cat === 'all' ? assets : assets.filter(a => a.category === cat)
+  renderAssets(filtered)
+}
+
+function renderAssets(list) {
+  const colors = { index: '#ff4444', forex: '#2196f3', crypto: '#ff9800', commodity: '#9c27b0' }
+  const icons = { index: 'fa-chart-line', forex: 'fa-dollar-sign', crypto: 'fa-bitcoin', commodity: 'fa-gem' }
+  document.getElementById('asset-list').innerHTML = list.map(a => `
+    <div class="asset-item" onclick="selectAsset('${a.id}')">
+      <div class="asset-icon" style="background:${colors[a.category]||'#333'}">
+        <i class="fas ${icons[a.category]||'fa-chart-bar'} text-white text-xs"></i>
+      </div>
+      <div class="flex-1">
+        <div class="text-white font-semibold text-sm">${a.name}</div>
+        <div class="text-gray-500 text-xs">${a.symbol}</div>
+      </div>
+      <div class="text-right">
+        <div class="text-green-400 font-bold text-sm">${a.payout}%</div>
+        <div class="text-gray-600 text-xs">payout</div>
+      </div>
+    </div>
+  `).join('')
+}
+
+async function selectAsset(id) {
+  currentAsset = assets.find(a => a.id === id)
+  if(!currentAsset) return
+  closeModals()
+  updateAssetBar()
+  const base = basePrices[id] || 100
+  initPriceData(base)
+  startPriceFeed()
+  const colors = { index: '#ff4444', forex: '#2196f3', crypto: '#ff9800', commodity: '#9c27b0' }
+  const icons = { index: 'fa-chart-line', forex: 'fa-dollar-sign', crypto: 'fa-bitcoin', commodity: 'fa-gem' }
+  const bar = document.getElementById('asset-icon-bar')
+  bar.style.background = colors[currentAsset.category] || '#333'
+  bar.innerHTML = `<i class="fas ${icons[currentAsset.category]||'fa-chart-bar'} text-white text-xs"></i>`
+}
+
+function setCandleTf(tf, btn) {
+  document.querySelectorAll('#candle-tf .timeframe-btn').forEach(b => b.classList.remove('active'))
+  btn.classList.add('active')
+}
+function setChartType(type, btn) {
+  document.querySelectorAll('.modal-content .timeframe-btn').forEach(b => b.classList.remove('active'))
+  btn.classList.add('active')
+  currentChartType = type
+}
+
+document.getElementById('account-toggle').addEventListener('click', toggleDemo)
+document.getElementById('trade-amount').addEventListener('input', updateProfitDisplay)
+
+function toast(msg, type='success') {
+  const t = document.createElement('div')
+  t.style.cssText = `background:${type==='error'?'#ff4444':type==='info'?'#2196F3':'#00e676'};color:${type==='info'||type==='error'?'#fff':'#000'};padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-bottom:8px;animation:slideDown 0.3s ease`
+  t.textContent = msg
+  document.getElementById('toast-container').appendChild(t)
+  setTimeout(() => t.remove(), 2500)
+}
+
+// Init
+loadUser()
+loadAssets()
+
+// Auto refresh balance
+setInterval(loadUser, 10000)
+</script>
+</body>
+</html>
